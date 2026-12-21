@@ -11,6 +11,8 @@ publishes the matching section body for the tag.
 
 ## [Unreleased]
 
+## [1.1.0-beta.1] - 2026-12-21
+
 ### Added
 
 - Companion apps: turn on **Show companion apps** to add programs such as SSMS, Visual Studio, VS Code, and Tabular Editor 2, then launch a Profile from that app's tab or the tray. Companion launches use the Profile's Windows network identity and the usual Windows folders.
@@ -55,6 +57,7 @@ publishes the matching section body for the tag.
 - Opening the launcher while it is already running shows the running window instead of starting a second launcher.
 - Profiles and settings are saved so that a crash or power loss cannot damage them. A file that cannot be read at startup is kept under a dated name and reported instead of being replaced.
 
-[unreleased]: https://github.com/booldata/power-bi-launcher/compare/v1.0.1...HEAD
+[unreleased]: https://github.com/booldata/power-bi-launcher/compare/v1.1.0-beta.1...HEAD
+[1.1.0-beta.1]: https://github.com/booldata/power-bi-launcher/compare/v1.0.1...v1.1.0-beta.1
 [1.0.1]: https://github.com/booldata/power-bi-launcher/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/booldata/power-bi-launcher/releases/tag/v1.0.0
