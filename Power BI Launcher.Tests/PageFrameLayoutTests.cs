@@ -9,6 +9,8 @@ public class PageFrameLayoutTests
     {
         string xaml = File.ReadAllText(Path.Combine(FindRepoRoot(), "Power BI Launcher", "App.xaml"));
         Assert.Contains("<x:Double x:Key=\"FormPageMaxWidth\">800</x:Double>", xaml, StringComparison.Ordinal);
+        Assert.Contains("<x:Double x:Key=\"BoardMaxContentWidth\">1764</x:Double>", xaml, StringComparison.Ordinal);
+        Assert.Contains("<x:Double x:Key=\"BoardCardMaxWidth\">340</x:Double>", xaml, StringComparison.Ordinal);
         Assert.Contains("<Thickness x:Key=\"PagePadding\">32,16,0,20</Thickness>", xaml, StringComparison.Ordinal);
         Assert.Contains("<Thickness x:Key=\"PageRightGutter\">0,0,32,0</Thickness>", xaml, StringComparison.Ordinal);
     }
@@ -37,28 +39,39 @@ public class PageFrameLayoutTests
     }
 
     [Fact]
-    public void Profile_board_scroller_has_no_form_max_width()
+    public void Profile_board_scroller_caps_and_centers_the_card_column()
     {
         string xaml = File.ReadAllText(
             Path.Combine(FindRepoRoot(), "Power BI Launcher", "ProfileBoard", "ProfileBoardPage.xaml"));
         Assert.DoesNotContain("FormPageMaxWidth", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ProfileBoardColumn\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MaxWidth=\"{StaticResource BoardMaxContentWidth}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("HorizontalAlignment=\"Center\"", xaml, StringComparison.Ordinal);
         Match scroller = Regex.Match(
             xaml,
             @"<ScrollViewer\b[\s\S]*?</ScrollViewer>",
             RegexOptions.CultureInvariant);
         Assert.True(scroller.Success);
         AssertScrollerHasRightGutter(scroller.Value, path: "ProfileBoardPage.xaml");
+        Assert.Contains("VerticalScrollBarVisibility=\"Auto\"", scroller.Value, StringComparison.Ordinal);
+        Assert.Contains("XYFocusKeyboardNavigation=\"Enabled\"", scroller.Value, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Profiles_chrome_keeps_the_right_gutter_when_the_body_border_does_not()
+    public void Profiles_chrome_centers_title_actions_and_status_on_the_content_column()
     {
         string xaml = File.ReadAllText(
             Path.Combine(FindRepoRoot(), "Power BI Launcher", "Shell", "MainWindow.xaml"));
         Assert.Contains("Padding=\"{StaticResource PagePadding}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Margin=\"0,0,32,24\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Margin=\"0,0,32,12\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Margin=\"0,12,32,0\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"ProfilesHeaderContent\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("MaxWidth=\"{StaticResource BoardMaxContentWidth}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("OverflowLabelMode=\"MoreLabel\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("TextTrimming=\"CharacterEllipsis\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"MessageTextBlock\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("TextAlignment=\"Center\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Padding=\"{StaticResource PageRightGutter}\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Margin=\"0,0,32,24\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Margin=\"0,12,32,0\"", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -76,11 +89,12 @@ public class PageFrameLayoutTests
         Assert.Contains("x:Name=\"DraftExtrasPanel\"", xaml, StringComparison.Ordinal);
 
         int identity = xaml.IndexOf("x:Name=\"IdentityLookCard\"", StringComparison.Ordinal);
+        int apps = xaml.IndexOf("x:Name=\"AppChoices\"", StringComparison.Ordinal);
         int launch = xaml.IndexOf("x:Uid=\"LaunchSection\"", StringComparison.Ordinal);
         int folder = xaml.IndexOf("x:Name=\"ProfileFolderPanel\"", StringComparison.Ordinal);
         int danger = xaml.IndexOf("x:Name=\"DangerZonePanel\"", StringComparison.Ordinal);
         int openFolder = xaml.IndexOf("OpenFolderButton", StringComparison.Ordinal);
-        Assert.True(identity >= 0 && launch > identity && folder > launch && danger > folder);
+        Assert.True(identity >= 0 && apps > identity && launch > apps && folder > launch && danger > folder);
         Assert.True(openFolder > folder && openFolder < danger);
 
         Assert.DoesNotContain("x:Name=\"AppearanceLayout\"", xaml, StringComparison.Ordinal);
@@ -94,16 +108,14 @@ public class PageFrameLayoutTests
     }
 
     [Fact]
-    public void Edit_profile_form_fills_available_width_up_to_form_max()
+    public void Edit_profile_form_and_footer_center_up_to_form_max()
     {
         string xaml = File.ReadAllText(
             Path.Combine(FindRepoRoot(), "Power BI Launcher", "EditProfile", "EditProfilePage.xaml"));
 
-        Assert.Contains(
-            "Width=\"*\" MaxWidth=\"{StaticResource FormPageMaxWidth}\"",
-            xaml,
-            StringComparison.Ordinal);
+        Assert.Contains("MaxWidth=\"{StaticResource FormPageMaxWidth}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewportWidth", xaml, StringComparison.Ordinal);
+        Assert.Contains("Padding=\"{StaticResource PageRightGutter}\"", xaml, StringComparison.Ordinal);
 
         Match scroller = Regex.Match(
             xaml,
@@ -112,12 +124,38 @@ public class PageFrameLayoutTests
         Assert.True(scroller.Success);
         Match form = Regex.Match(
             scroller.Value,
-            @"<StackPanel\s+Spacing=""\{StaticResource SectionSpacing\}""[\s\S]*?>",
+            @"<StackPanel\s+x:Name=""EditProfileForm""[\s\S]*?>",
             RegexOptions.CultureInvariant);
         Assert.True(form.Success);
+        Assert.Contains("MaxWidth=\"{StaticResource FormPageMaxWidth}\"", form.Value, StringComparison.Ordinal);
         Assert.Contains("HorizontalAlignment=\"Stretch\"", form.Value, StringComparison.Ordinal);
-        Assert.DoesNotContain("MaxWidth=", form.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("HorizontalAlignment=\"Left\"", form.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("Width=\"800\"", form.Value, StringComparison.Ordinal);
+
+        int footerStart = xaml.IndexOf("Padding=\"{StaticResource PageCommandFooterPadding}\"", StringComparison.Ordinal);
+        Assert.True(footerStart >= 0);
+        string footer = xaml[footerStart..];
+        Assert.Contains("MaxWidth=\"{StaticResource FormPageMaxWidth}\"", footer, StringComparison.Ordinal);
+        Assert.Contains("HorizontalAlignment=\"Stretch\"", footer, StringComparison.Ordinal);
+        Assert.Contains("Padding=\"{StaticResource PageRightGutter}\"", footer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Settings_form_and_footer_share_centered_width_and_optional_cards_follow_toggle()
+    {
+        string settings = File.ReadAllText(
+            Path.Combine(FindRepoRoot(), "Power BI Launcher", "Settings", "SettingsPanel.xaml"));
+
+        foreach (string column in new[] { "SettingsColumn", "SettingsFooterColumn" })
+        {
+            var tag = Regex.Match(settings, $"x:Name=\"{column}\"[^>]*>");
+            Assert.True(tag.Success);
+            Assert.Contains("MaxWidth=\"{StaticResource FormPageMaxWidth}\"", tag.Value, StringComparison.Ordinal);
+            Assert.Contains("HorizontalAlignment=\"Center\"", tag.Value, StringComparison.Ordinal);
+        }
+        int toggle = settings.IndexOf("x:Name=\"OptionalSettingsButton\"", StringComparison.Ordinal);
+        Assert.True(toggle >= 0);
+        Assert.True(settings.IndexOf("x:Name=\"CompanionAppsCard\"", StringComparison.Ordinal) > toggle);
     }
 
     [Fact]
@@ -136,6 +174,11 @@ public class PageFrameLayoutTests
         int identityCardEnd = xaml.IndexOf("x:Uid=\"LaunchSection\"", StringComparison.Ordinal);
         Assert.True(identityCard >= 0 && identityCardEnd > identityCard);
         Assert.True(tray > identityCardEnd);
+        Assert.Contains("AutomationProperties.AutomationId=\"IdentityIssueInfoBar\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.AutomationId=\"PasswordIssueInfoBar\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.AutomationId=\"AppsIssueInfoBar\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"AddProfileSection\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Uid=\"AppsSection\"", xaml, StringComparison.Ordinal);
     }
 
     [Fact]

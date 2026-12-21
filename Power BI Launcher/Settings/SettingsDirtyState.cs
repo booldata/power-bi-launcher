@@ -5,13 +5,30 @@ namespace PowerBILauncher;
 
 /// <summary>
 /// UI-free dirty check for Settings vs the last saved snapshot.
-/// Footer Save enablement is <see cref="CanEnableFooterSave"/>; onboarding stays savable
-/// unless the Folder to store Profiles path has an issue.
+/// Footer Save enablement is <see cref="CanEnableFooterSave"/>. After setup, Save
+/// needs a dirty form and a valid folder. First-run Finish setup needs a valid
+/// folder and a Default Version.
 /// </summary>
 public static class SettingsDirtyState
 {
-    public static bool CanEnableFooterSave(bool dirty, bool hasCompletedSetup, SettingsIssue? pathIssue) =>
-        (dirty || !hasCompletedSetup) && pathIssue is null;
+    public static bool CanEnableFooterSave(
+        bool dirty,
+        bool hasCompletedSetup,
+        SettingsIssue? pathIssue,
+        bool needsDefaultVersion = false)
+    {
+        if (pathIssue is not null)
+        {
+            return false;
+        }
+
+        if (!hasCompletedSetup)
+        {
+            return !needsDefaultVersion;
+        }
+
+        return dirty;
+    }
 
     public static bool ShouldShowProfilesRootChangeNote(
         string? savedRoot,

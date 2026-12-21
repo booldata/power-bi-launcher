@@ -188,6 +188,14 @@ namespace PowerBILauncher
             return true;
         }
 
+        public static bool TryMoveVisible(List<Profile> visible, Guid id, int index)
+        {
+            var slots = visible.Select(p => p.Order).Order().ToList();
+            if (!TryApplyMoveToIndex(visible, id, index)) return false;
+            for (int i = 0; i < visible.Count; i++) visible[i].Order = slots[i];
+            return true;
+        }
+
         private static void SortByOrder(IList<Profile> profiles)
         {
             for (int i = 1; i < profiles.Count; i++)

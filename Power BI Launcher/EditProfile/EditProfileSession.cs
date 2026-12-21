@@ -1,5 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -70,10 +73,13 @@ public sealed class EditProfileSession
 
     public event EventHandler<EditProfileSessionEndedEventArgs>? SessionEnded;
 
-    public void Begin(Profile profile)
+    private Guid? _pendingApp;
+
+    public void Begin(Profile profile, Guid? addApp = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         _profile = profile;
+        _pendingApp = addApp;
         _snapshot = CloneProfile(profile);
         _draftAvatarColor = null;
     }
@@ -81,11 +87,13 @@ public sealed class EditProfileSession
     /// <summary>
     /// Opens Edit Profile as an unsaved draft. Nothing is persisted until Save.
     /// </summary>
-    public void BeginDraft(Func<string>? pickAvatarColor = null)
+    public void BeginDraft(Func<string>? pickAvatarColor = null, Guid? appId = null)
     {
         pickAvatarColor ??= LetterAvatar.PickRandomColor;
         _profile = new Profile
         {
+            OnPowerBi = appId == null,
+            CompanionAppIds = appId is Guid id ? [id] : [],
             Name = "",
             IconPath = "",
             AvatarColor = pickAvatarColor(),
@@ -166,6 +174,9 @@ public sealed class EditProfileSession
             avatarForDirty = "";
         }
 
+        var initial = _snapshot ?? _profile;
+        if (_onPowerBi != initial.OnPowerBi || !_apps.SetEquals(initial.CompanionAppIds)) return true;
+        bool automaticIdentity = IsDraft && _apps.Count > 0 && string.IsNullOrWhiteSpace(_page.IdentityText);
         return EditProfileDirtyState.IsDirty(
             _snapshot,
             _page.ProfileName.Trim(),
@@ -174,7 +185,7 @@ public sealed class EditProfileSession
             avatarForDirty,
             _page.SelectedCardColor,
             VersionSelection.VersionIdToSave(_page.SelectedVersionId, _snapshot?.VersionId, _lifecycle.Settings.Versions),
-            _page.IdentityEnabled,
+            _page.IdentityEnabled && !automaticIdentity,
             _page.IdentityText,
             _page.PendingPasswordAction);
     }
@@ -191,10 +202,35 @@ public sealed class EditProfileSession
             _lifecycle.Profiles,
             _page.ProfileName,
             _profile.Id);
-        _page.SetNameIssue(nameError is ProfileValidationKind kind
+        _page.SetNameIssue((dirty || !IsDraft) && nameError is ProfileValidationKind kind
             ? AppChrome.ProfileValidation(kind)
             : null);
-        _page.SetSaveChrome(dirty, canSave: dirty && nameError is null);
+
+        bool appsVisible = _page.AppChoices.Visibility == Visibility.Visible;
+        EditProfileFieldIssueKind? appsIssue = EditProfileValidation.AppsIssue(
+            appsVisible,
+            _onPowerBi,
+            _apps.Count);
+        EditProfileFieldIssueKind? identityIssue = EditProfileValidation.IdentityIssue(
+            _page.IdentityEnabled,
+            _page.IdentityText);
+        EditProfileFieldIssueKind? passwordIssue = EditProfileValidation.PasswordIssue(
+            _page.IdentityEnabled,
+            _page.IdentityText,
+            _snapshot?.WindowsNetworkIdentity ?? _profile.WindowsNetworkIdentity,
+            _page.IdentityPassword,
+            _page.PasswordSaved,
+            _page.ReplacingPassword,
+            _page.PasswordUnavailable);
+        _page.SetAppsIssue(appsIssue is null ? null : AppChrome.Get("EditProfile_AppsRequired"));
+        _page.SetIdentityIssue(identityIssue is null || (!dirty && IsDraft) ? null : AppChrome.Get("EditProfile_IdentityRequiredIssue"));
+        _page.SetPasswordIssue(passwordIssue is null ? null : AppChrome.Get("EditProfile_PasswordRequiredIssue"));
+
+        bool fieldsValid = nameError is null
+            && appsIssue is null
+            && identityIssue is null
+            && passwordIssue is null;
+        _page.SetSaveChrome(dirty, canSave: dirty && fieldsValid);
     }
 
     /// <summary>
@@ -335,6 +371,46 @@ public sealed class EditProfileSession
             new SolidColorBrush(ColorContrast.ResolveCardColor(cardColor));
     }
 
+    private bool _onPowerBi;
+    private HashSet<Guid> _apps = new();
+
+    private void BindApps(EditProfilePage page, Profile profile)
+    {
+        _onPowerBi = profile.OnPowerBi;
+        _apps = new(profile.CompanionAppIds);
+        if (_pendingApp is Guid pending) _apps.Add(pending);
+        _pendingApp = null;
+        var settings = _lifecycle.Settings;
+        var list = page.AppChoiceList;
+        list.Children.Clear();
+        bool show = settings.ShowCompanionApps && settings.CompanionApps.Count > 0;
+        page.AppChoices.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        page.VersionRow.Visibility = _onPowerBi ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) return;
+
+        void AddChoice(Guid? id, string name)
+        {
+            var box = new CheckBox
+            {
+                Content = name,
+                IsChecked = id == null ? _onPowerBi : _apps.Contains(id.Value)
+            };
+            AutomationProperties.SetName(box, name);
+            box.Click += (_, _) =>
+            {
+                if (id == null) _onPowerBi = box.IsChecked == true;
+                else if (box.IsChecked == true) _apps.Add(id.Value);
+                else _apps.Remove(id.Value);
+                page.RequireIdentity(_apps.Count > 0);
+                page.VersionRow.Visibility = _onPowerBi ? Visibility.Visible : Visibility.Collapsed;
+                UpdateDirtyUi();
+            };
+            list.Children.Add(box);
+        }
+        AddChoice(null, AppChrome.Get("EditProfile_PowerBi"));
+        foreach (var app in settings.CompanionApps) AddChoice(app.Id, app.Name);
+    }
+
     private void BindForm(Profile profile)
     {
         if (_page is null)
@@ -353,6 +429,7 @@ public sealed class EditProfileSession
             string cardColor = profile.CardColor ?? "";
             _page.SetCardColorMode(cardColor);
             UpdateCardColorPreview();
+            BindApps(_page, profile);
             BindVersionChoices(profile.VersionId);
             bool identityOn = !string.IsNullOrWhiteSpace(profile.WindowsNetworkIdentity);
             bool passwordUnavailable = identityOn
@@ -362,6 +439,7 @@ public sealed class EditProfileSession
                 profile.WindowsNetworkIdentity,
                 passwordSaved: identityOn && !passwordUnavailable,
                 passwordUnavailable);
+            _page.RequireIdentity(_apps.Count > 0);
         }
         finally
         {
@@ -406,6 +484,8 @@ public sealed class EditProfileSession
 
     private static void RestoreSnapshot(Profile profile, Profile snapshot)
     {
+        profile.OnPowerBi = snapshot.OnPowerBi;
+        profile.CompanionAppIds = new(snapshot.CompanionAppIds);
         profile.Name = snapshot.Name;
         profile.Order = snapshot.Order;
         profile.ShowOnTray = snapshot.ShowOnTray;
@@ -419,6 +499,8 @@ public sealed class EditProfileSession
     private static Profile CloneProfile(Profile profile) =>
         new()
         {
+            OnPowerBi = profile.OnPowerBi,
+            CompanionAppIds = new(profile.CompanionAppIds),
             Id = profile.Id,
             Order = profile.Order,
             Name = profile.Name,
@@ -437,6 +519,22 @@ public sealed class EditProfileSession
             return;
         }
 
+        UpdateDirtyUi();
+        if (!EditProfileValidation.HasAtLeastOneApp(_onPowerBi, _apps.Count)
+            || EditProfileValidation.IdentityIssue(_page.IdentityEnabled, _page.IdentityText) is not null
+            || EditProfileValidation.PasswordIssue(
+                _page.IdentityEnabled,
+                _page.IdentityText,
+                _snapshot?.WindowsNetworkIdentity ?? _profile.WindowsNetworkIdentity,
+                _page.IdentityPassword,
+                _page.PasswordSaved,
+                _page.ReplacingPassword,
+                _page.PasswordUnavailable) is not null)
+        {
+            _page.FocusFirstIssue();
+            return;
+        }
+
         Profile beforeSave = CloneProfile(_profile);
         ProfileValidationKind? profileNameError = ProfileValidation.TryValidateProfileName(
             _lifecycle.Profiles,
@@ -444,7 +542,8 @@ public sealed class EditProfileSession
             _profile.Id);
         if (profileNameError is ProfileValidationKind nameKind)
         {
-            _host.ShowMessage(AppChrome.ProfileValidation(nameKind), 10000);
+            _page.SetNameIssue(AppChrome.ProfileValidation(nameKind));
+            _page.FocusFirstIssue();
             return;
         }
 
@@ -492,6 +591,8 @@ public sealed class EditProfileSession
 
         _profile.Name = _page.ProfileName.Trim();
         _profile.ShowOnTray = _page.ShowOnTrayToggleElement.IsOn;
+        _profile.OnPowerBi = _onPowerBi;
+        _profile.CompanionAppIds = _apps.ToList();
         _profile.VersionId = VersionSelection.VersionIdToSave(
             _page.SelectedVersionId,
             _profile.VersionId,
@@ -512,7 +613,21 @@ public sealed class EditProfileSession
         if (result.IdentityError is IdentityPersistErrorKind persistKind)
         {
             RollBack();
-            _host.ShowMessage(AppChrome.IdentityPersist(persistKind, result.OsDetail), 10000);
+            if (persistKind == IdentityPersistErrorKind.IdentityEmpty)
+            {
+                _page.SetIdentityIssue(AppChrome.Get("EditProfile_IdentityRequiredIssue"));
+                _page.FocusFirstIssue();
+            }
+            else if (persistKind == IdentityPersistErrorKind.PasswordRequired)
+            {
+                _page.SetPasswordIssue(AppChrome.Get("EditProfile_PasswordRequiredIssue"));
+                _page.FocusFirstIssue();
+            }
+            else
+            {
+                _host.ShowMessage(AppChrome.IdentityPersist(persistKind, result.OsDetail), 10000);
+            }
+
             return;
         }
 

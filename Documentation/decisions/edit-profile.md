@@ -7,9 +7,12 @@
 ## Page layout
 
 - While editing, the Power BI / Settings pivot is replaced by **Back**. **Save changes**, **Discard**, and the unsaved indicator sit in the pinned footer (see [`shell-and-navigation.md`](shell-and-navigation.md)).
-- Top to bottom: an identity card (name, **Upload icon** or **Change icon** and **Remove icon**, circular Avatar on a tile tinted with **Card color**, **Avatar color** and **Card color** pickers), then **Launch** (Version, Windows network identity, **Show profile in system tray**), then a **Profile folder** row with **Open folder**, then a full-width **Danger zone**.
+- Top to bottom: an identity card (name, **Upload icon** or **Change icon** and **Remove icon**, circular Avatar on a tile tinted with **Card color**, **Avatar color** and **Card color** pickers), then **Apps** when companion apps are shown, then **Launch**, then a **Profile folder** row with **Open folder**, then a full-width **Danger zone**.
+- **Apps** sits under the identity card and before **Launch**. It is hidden while **Show companion apps** is off, and hidden while no companion app has been saved. The page then matches today: **Launch** starts with Version, and a Profile you can open is on Power BI. Companion memberships cannot be changed while the switch is off.
+- When **Apps** is shown, it lists Power BI and then the companion apps, with "Choose the apps this profile appears on. At least one. Power BI is optional." **Save changes** stays disabled unless at least one app is checked. Version sits under the Power BI checkbox and shows only while Power BI is checked. Unchecking Power BI keeps the stored version. Companion rows have no version. **Launch** then keeps Windows network identity and **Show profile in system tray**.
+- The profile folder is still created on save when the Profile is not on Power BI. A companion launch does not use that folder.
 - A draft hides the Profile folder row and Danger zone, and opens with the name field focused. **Reset card color** appears only after a custom card color is chosen; a custom image hides the Avatar color picker.
-- Save returns to the Profile board.
+- Save returns to the board you opened.
 
 Rejected: **Copy path** on the folder row (**Open folder** covers it), and a numeric Launch Order field (Launch Order belongs to Reorder mode).
 

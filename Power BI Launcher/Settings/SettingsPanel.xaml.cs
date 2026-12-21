@@ -26,6 +26,7 @@ public sealed partial class SettingsPanel : UserControl
 {
     private bool _checkForUpdatesEligible;
     private string? _checkForUpdatesDisabledTooltip;
+    private bool _optionalSettingsExpanded;
 
     public SettingsPanel()
     {
@@ -33,14 +34,21 @@ public sealed partial class SettingsPanel : UserControl
     }
 
     public TextBlock SettingsTitleElement => SettingsTitle;
-    public InfoBar SetupVersionsInfoBarElement => SetupVersionsInfoBar;
+    public TextBlock SetupWelcomeHelpElement => SetupWelcomeHelp;
+    public Border SetupChecklistCardElement => SetupChecklistCard;
+    public TextBlock SetupChecklistProgressElement => SetupChecklistProgress;
+    public TextBlock SetupTaskFindPowerBiElement => SetupTaskFindPowerBi;
+    public TextBlock SetupTaskChooseDefaultElement => SetupTaskChooseDefault;
+    public TextBlock SetupTaskReviewFolderElement => SetupTaskReviewFolder;
     public Button ScanVersionsButtonElement => ScanVersionsButton;
     public Button BrowseVersionButtonElement => BrowseVersionButton;
     public ListView VersionsListViewElement => VersionsListView;
     public TextBlock VersionsEmptyTextElement => VersionsEmptyText;
+    public InfoBar VersionsIssueInfoBarElement => VersionsIssueInfoBar;
     public TextBox UserProfilePathTextBoxElement => UserProfilePathTextBox;
     public ComboBox MinimizeBehaviorComboBoxElement => MinimizeBehaviorComboBox;
     public ComboBox CloseBehaviorComboBoxElement => CloseBehaviorComboBox;
+    public Button SaveSettingsButtonElement => SaveSettingsButton;
     public Button CancelSettingsButtonElement => CancelSettingsButton;
     public Border SettingsFooterElement => SettingsFooter;
     public StackPanel SettingsFormPanelElement => SettingsFormPanel;
@@ -118,6 +126,51 @@ public sealed partial class SettingsPanel : UserControl
     public void SetSaveChrome(bool canSave) =>
         SaveSettingsButton.IsEnabled = canSave;
 
+    public void SetSaveButtonText(string text) =>
+        SaveSettingsButton.Content = text ?? "";
+
+    public void ApplyOnboardingLayout(bool onboarding)
+    {
+        SetupWelcomeHelp.Visibility = onboarding ? Visibility.Visible : Visibility.Collapsed;
+        SetupChecklistCard.Visibility = onboarding ? Visibility.Visible : Visibility.Collapsed;
+        OptionalSettingsButton.Visibility = onboarding ? Visibility.Visible : Visibility.Collapsed;
+        _optionalSettingsExpanded = false;
+        OptionalSettingsButton.IsChecked = false;
+        ApplyOptionalCardsVisibility(onboarding);
+    }
+
+    public void SetSetupChecklist(
+        string progress,
+        bool findPowerBiDone,
+        string findPowerBi,
+        bool chooseDefaultDone,
+        string chooseDefault,
+        bool reviewFolderDone,
+        string reviewFolder)
+    {
+        SetupChecklistProgress.Text = progress ?? "";
+        ApplySetupTask(SetupTaskFindPowerBiIcon, SetupTaskFindPowerBi, findPowerBiDone, findPowerBi);
+        ApplySetupTask(SetupTaskChooseDefaultIcon, SetupTaskChooseDefault, chooseDefaultDone, chooseDefault);
+        ApplySetupTask(SetupTaskReviewFolderIcon, SetupTaskReviewFolder, reviewFolderDone, reviewFolder);
+    }
+
+    public void SetVersionsIssue(string? message, bool error = true)
+    {
+        bool show = !string.IsNullOrEmpty(message);
+        VersionsIssueInfoBar.Severity = error ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
+        VersionsIssueInfoBar.Message = message ?? "";
+        VersionsIssueInfoBar.IsOpen = show;
+        VersionsIssueInfoBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void ApplySetupTask(FontIcon icon, TextBlock label, bool done, string text)
+    {
+        label.Text = text ?? "";
+        icon.Glyph = done ? "\uE73E" : "\uE739";
+        icon.Opacity = done ? 1 : 0.55;
+        label.Opacity = done ? 1 : 0.85;
+    }
+
     public void SetProfilesFolderChrome(
         string? issueMessage,
         bool canOpenFolder,
@@ -145,6 +198,33 @@ public sealed partial class SettingsPanel : UserControl
 
         ProfilesFolderRootChangeNote.Visibility =
             showRootChangeNote ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyOptionalCardsVisibility(bool onboarding)
+    {
+        Visibility visibility = !onboarding || _optionalSettingsExpanded
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        CompanionAppsCard.Visibility = visibility;
+        MinimizeBehaviorCard.Visibility = visibility;
+        CloseBehaviorCard.Visibility = visibility;
+        AboutCard.Visibility = visibility;
+    }
+
+    private void OptionalSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _optionalSettingsExpanded = OptionalSettingsButton.IsChecked == true;
+        ApplyOptionalCardsVisibility(onboarding: true);
+    }
+
+    private void SettingsColumnHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double available = sender is Grid host
+            ? Math.Max(0, host.ActualWidth - host.Padding.Left - host.Padding.Right)
+            : e.NewSize.Width;
+        double width = Math.Min(WindowLayoutConstraints.FormPageMaxWidth, available);
+        SettingsColumn.Width = width;
+        SettingsFooterColumn.Width = width;
     }
 
     private void SettingsForm_TextChanged(object sender, TextChangedEventArgs e) =>

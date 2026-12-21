@@ -23,13 +23,15 @@ public sealed class SettingsPanelSessionHost
 /// settings, Version registry list projection, Scan staging, Version Browse, folder Browse / Open,
 /// and Save / Cancel. Shell keeps <see cref="UiMode"/> visibility, HWND pickers, and dialogs.
 /// </summary>
-public sealed class SettingsPanelSession
+public sealed partial class SettingsPanelSession
 {
     private readonly ProfileLifecycle _lifecycle;
     private readonly SettingsPanelSessionHost _host;
     private readonly VersionRegistryDraft _draft;
     private SettingsPanel? _panel;
     private bool _suppressFormEvents;
+    private bool _onboarding;
+    private string? _versionsActionIssue;
     private List<ScanCandidateRow> _scanRows = new();
 
     public SettingsPanelSession(ProfileLifecycle lifecycle, SettingsPanelSessionHost host)
@@ -48,6 +50,9 @@ public sealed class SettingsPanelSession
         ArgumentNullException.ThrowIfNull(panel);
         Detach();
         _panel = panel;
+        panel.ShowApps.Toggled += ToggleApps;
+        panel.AddApp.Click += AddApp;
+        panel.SearchCommonApps.Click += SearchCommonApps;
         panel.SaveRequested += OnSaveRequested;
         panel.CancelRequested += OnCancelRequested;
         panel.ScanRequested += OnScanRequested;
@@ -71,6 +76,9 @@ public sealed class SettingsPanelSession
             return;
         }
 
+        _panel.ShowApps.Toggled -= ToggleApps;
+        _panel.AddApp.Click -= AddApp;
+        _panel.SearchCommonApps.Click -= SearchCommonApps;
         _panel.SaveRequested -= OnSaveRequested;
         _panel.CancelRequested -= OnCancelRequested;
         _panel.ScanRequested -= OnScanRequested;
@@ -91,6 +99,8 @@ public sealed class SettingsPanelSession
     public void Reset(bool onboarding)
     {
         _draft.Reset();
+        _onboarding = onboarding || !_lifecycle.Settings.HasCompletedSetup;
+        _versionsActionIssue = null;
         if (_panel is null)
         {
             return;
@@ -99,15 +109,21 @@ public sealed class SettingsPanelSession
         _suppressFormEvents = true;
         try
         {
+            _apps = new(_lifecycle.Settings.CompanionApps);
+            _panel.CommonAppsStatus.Visibility = Visibility.Collapsed;
+            _panel.SearchCommonApps.IsEnabled = true;
+            _panel.ShowApps.IsOn = _lifecycle.Settings.ShowCompanionApps;
+            RenderApps();
             CloseScanStaging();
             _panel.UserProfilePathTextBoxElement.Text = _lifecycle.Settings.UserProfilePath;
             SelectComboTag(_panel.MinimizeBehaviorComboBoxElement, _lifecycle.Settings.MinimizeBehavior.ToString());
             SelectComboTag(_panel.CloseBehaviorComboBoxElement, _lifecycle.Settings.CloseBehavior.ToString());
-            _panel.SettingsTitleElement.Text = AppChrome.SettingsTitle(onboarding);
+            _panel.SettingsTitleElement.Text = AppChrome.SettingsTitle(_onboarding);
+            _panel.ApplyOnboardingLayout(_onboarding);
+            _panel.SetSaveButtonText(
+                _onboarding ? AppChrome.Get("SetupFinish") : AppChrome.Get("SetupSaveSettings"));
             _panel.CancelSettingsButtonElement.Visibility =
-                onboarding || !_lifecycle.Settings.HasCompletedSetup
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
+                _onboarding ? Visibility.Collapsed : Visibility.Visible;
             RefreshVersionList();
         }
         finally
@@ -128,10 +144,22 @@ public sealed class SettingsPanelSession
         string userProfilePath = _panel.UserProfilePathTextBoxElement.Text?.Trim() ?? "";
         ReadBehaviors(out MinimizeButtonBehavior minimizeBehavior, out CloseButtonBehavior closeBehavior);
 
-        IReadOnlyList<SettingsIssue> issues = _draft.Commit(userProfilePath, minimizeBehavior, closeBehavior);
+        if (_panel.ShowApps.IsOn)
+        {
+            foreach (var app in _apps)
+            {
+                if (app.Validate(_apps) is not CompanionAppValidationKind kind) continue;
+                _host.ShowMessage(
+                    AppChrome.Format("CompanionApp_SaveIssue", app.Name, AppChrome.CompanionAppValidation(kind)),
+                    7000);
+                return;
+            }
+        }
+        IReadOnlyList<SettingsIssue> issues = _draft.Commit(userProfilePath, minimizeBehavior, closeBehavior,
+            _apps, _panel.ShowApps.IsOn);
         if (issues.Count > 0)
         {
-            _host.ShowMessage(string.Join(" ", issues.Select(AppChrome.SettingsIssue)), 10000);
+            ShowSaveIssues(issues);
             return;
         }
 
@@ -161,9 +189,11 @@ public sealed class SettingsPanelSession
         _panel.ScanStoreWarningInfoBarElement.Visibility =
             _scanRows.Any(row => !row.IsSupported) ? Visibility.Visible : Visibility.Collapsed;
         _panel.ConfirmScanButtonElement.IsEnabled = _scanRows.Count > 0;
+        _panel.SetupChecklistCardElement.Visibility = Visibility.Collapsed;
         _panel.SettingsFormPanelElement.Visibility = Visibility.Collapsed;
         _panel.ScanStagingPanelElement.Visibility = Visibility.Visible;
         _panel.SettingsFooterElement.Visibility = Visibility.Collapsed;
+        _versionsActionIssue = null;
     }
 
     private void OnConfirmScanRequested(object? sender, EventArgs e)
@@ -194,12 +224,11 @@ public sealed class SettingsPanelSession
 
         if (!_draft.TryRegister(path, out VersionRegistryErrorKind? errorKind))
         {
-            _host.ShowMessage(
-                AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotPowerBiDesktop),
-                10000);
+            ShowVersionsIssue(AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotPowerBiDesktop));
             return;
         }
 
+        _versionsActionIssue = null;
         RefreshVersionList();
     }
 
@@ -240,12 +269,11 @@ public sealed class SettingsPanelSession
     {
         if (!_draft.TryCommitRename(e.VersionId, e.DisplayName, out VersionRegistryErrorKind? errorKind))
         {
-            _host.ShowMessage(
-                AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NameEmpty),
-                10000);
+            ShowVersionsIssue(AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NameEmpty));
             return;
         }
 
+        _versionsActionIssue = null;
         RefreshVersionList();
     }
 
@@ -259,12 +287,11 @@ public sealed class SettingsPanelSession
     {
         if (!_draft.TrySetDefault(id, out VersionRegistryErrorKind? errorKind))
         {
-            _host.ShowMessage(
-                AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotRegistered),
-                10000);
+            ShowVersionsIssue(AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotRegistered));
             return;
         }
 
+        _versionsActionIssue = null;
         RefreshVersionList();
     }
 
@@ -272,12 +299,11 @@ public sealed class SettingsPanelSession
     {
         if (!_draft.TryRemove(id, out VersionRegistryErrorKind? errorKind))
         {
-            _host.ShowMessage(
-                AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotRegistered),
-                10000);
+            ShowVersionsIssue(AppChrome.VersionRegistry(errorKind ?? VersionRegistryErrorKind.NotRegistered));
             return;
         }
 
+        _versionsActionIssue = null;
         RefreshVersionList();
     }
 
@@ -290,6 +316,8 @@ public sealed class SettingsPanelSession
 
         _panel.ScanStagingPanelElement.Visibility = Visibility.Collapsed;
         _panel.SettingsFormPanelElement.Visibility = Visibility.Visible;
+        _panel.SetupChecklistCardElement.Visibility =
+            _onboarding ? Visibility.Visible : Visibility.Collapsed;
         _panel.SettingsFooterElement.Visibility = Visibility.Visible;
         _scanRows = new List<ScanCandidateRow>();
         _panel.ScanResultsListViewElement.ItemsSource = null;
@@ -308,14 +336,11 @@ public sealed class SettingsPanelSession
         _panel.VersionsListViewElement.ItemsSource = _draft.ProjectRows();
 
         bool needsDefault = _draft.NeedsDefaultVersion;
-        _panel.SetupVersionsInfoBarElement.Visibility =
-            !_lifecycle.Settings.HasCompletedSetup && needsDefault
-                ? Visibility.Visible
-                : Visibility.Collapsed;
         _panel.ScanVersionsButtonElement.Style = needsDefault
             ? (Style)Application.Current.Resources["AccentButtonStyle"]
             : null;
         _panel.BrowseVersionButtonElement.Style = null;
+        RefreshVersionsIssue();
 
         if (!_suppressFormEvents)
         {
@@ -343,7 +368,8 @@ public sealed class SettingsPanelSession
         ReadBehaviors(out MinimizeButtonBehavior minimize, out CloseButtonBehavior close);
         string folder = _panel.UserProfilePathTextBoxElement.Text ?? "";
         SettingsIssue? pathIssue = SettingsValidation.TryValidateProfilesFolder(folder, _draft.Versions);
-        bool dirty = SettingsDirtyState.IsDirty(
+        bool dirty = _panel.ShowApps.IsOn != _lifecycle.Settings.ShowCompanionApps ||
+            !_apps.SequenceEqual(_lifecycle.Settings.CompanionApps) || SettingsDirtyState.IsDirty(
             _lifecycle.Settings,
             _draft.Versions,
             _draft.DefaultVersionId,
@@ -354,7 +380,8 @@ public sealed class SettingsPanelSession
             SettingsDirtyState.CanEnableFooterSave(
                 dirty,
                 _lifecycle.Settings.HasCompletedSetup,
-                pathIssue));
+                pathIssue,
+                _draft.NeedsDefaultVersion));
         _panel.SetProfilesFolderChrome(
             pathIssue is null ? null : AppChrome.SettingsIssue(pathIssue),
             canOpenFolder: Directory.Exists(folder.Trim()),
@@ -363,6 +390,91 @@ public sealed class SettingsPanelSession
                 _lifecycle.Settings.UserProfilePath,
                 folder,
                 _lifecycle.Profiles.Count));
+        RefreshSetupChecklist(pathIssue);
+        RefreshVersionsIssue();
+    }
+
+    private void RefreshSetupChecklist(SettingsIssue? pathIssue)
+    {
+        if (_panel is null || !_onboarding)
+        {
+            return;
+        }
+
+        int completed = SettingsSetupState.CompletedTaskCount(
+            _draft.Versions.Count,
+            _draft.DefaultVersionId,
+            _draft.Versions,
+            pathIssue);
+        _panel.SetSetupChecklist(
+            AppChrome.Format("SetupChecklistProgress", completed, SettingsSetupState.TaskCount),
+            SettingsSetupState.HasRegisteredVersion(_draft.Versions.Count),
+            AppChrome.Get("SetupTaskFindPowerBi"),
+            SettingsSetupState.HasDefaultVersion(_draft.DefaultVersionId, _draft.Versions),
+            AppChrome.Get("SetupTaskChooseDefault"),
+            SettingsSetupState.HasValidFolder(pathIssue),
+            AppChrome.Get("SetupTaskReviewFolder"));
+    }
+
+    private void RefreshVersionsIssue()
+    {
+        if (_panel is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(_versionsActionIssue))
+        {
+            _panel.SetVersionsIssue(_versionsActionIssue);
+            return;
+        }
+
+        if (_draft.NeedsDefaultVersion && _draft.Versions.Count > 0)
+        {
+            _panel.SetVersionsIssue(AppChrome.Get("SetupDefaultRequired"), error: false);
+            return;
+        }
+
+        _panel.SetVersionsIssue(null);
+    }
+
+    private void ShowVersionsIssue(string message)
+    {
+        _versionsActionIssue = message;
+        RefreshVersionsIssue();
+    }
+
+    private void ShowSaveIssues(IReadOnlyList<SettingsIssue> issues)
+    {
+        var leftover = new List<string>();
+        foreach (SettingsIssue issue in issues)
+        {
+            string text = AppChrome.SettingsIssue(issue);
+            switch (issue.Kind)
+            {
+                case SettingsIssueKind.FolderEmpty:
+                case SettingsIssueKind.FolderRelative:
+                case SettingsIssueKind.FolderInvalidCharacters:
+                case SettingsIssueKind.PathTooLong:
+                    break;
+                case SettingsIssueKind.DefaultVersionRequired:
+                    ShowVersionsIssue(AppChrome.Get("SetupDefaultRequired"));
+                    break;
+                case SettingsIssueKind.VersionNotPowerBiDesktop:
+                case SettingsIssueKind.VersionFileMissing:
+                    ShowVersionsIssue(text);
+                    break;
+                default:
+                    leftover.Add(text);
+                    break;
+            }
+        }
+
+        UpdateSaveChrome();
+        if (leftover.Count > 0)
+        {
+            _host.ShowMessage(string.Join(" ", leftover), 10000);
+        }
     }
 
     private void ReadBehaviors(out MinimizeButtonBehavior minimizeBehavior, out CloseButtonBehavior closeBehavior)

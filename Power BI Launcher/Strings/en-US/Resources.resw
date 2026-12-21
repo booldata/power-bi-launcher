@@ -13,6 +13,25 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
 
+  <!-- First-run Settings. Inserted before other data so a later resource merge can keep these keys. -->
+  <data name="SetupWelcomeTitle" xml:space="preserve"><value>Welcome to Power BI Launcher</value></data>
+  <data name="SetupWelcomeHelp.Text" xml:space="preserve"><value>Keep each Power BI environment separate. Scan or browse to get started.</value></data>
+  <data name="SetupChecklist.Text" xml:space="preserve"><value>Get started</value></data>
+  <data name="SetupChecklistProgress" xml:space="preserve"><value>{0} of {1} complete</value></data>
+  <data name="SetupTaskFindPowerBi" xml:space="preserve"><value>Find Power BI Desktop</value></data>
+  <data name="SetupTaskChooseDefault" xml:space="preserve"><value>Choose a default version</value></data>
+  <data name="SetupTaskReviewFolder" xml:space="preserve"><value>Choose a valid profile folder</value></data>
+  <data name="SetupOptionalSettings.Content" xml:space="preserve"><value>Optional settings</value></data>
+  <data name="SetupFinish" xml:space="preserve"><value>Finish setup</value></data>
+  <data name="SetupSaveSettings" xml:space="preserve"><value>Save settings</value></data>
+  <data name="SetupVersionsLabel.Text" xml:space="preserve"><value>Power BI Desktop versions</value></data>
+  <data name="SetupVersionsHelp.Text" xml:space="preserve"><value>Profiles use the default version unless you choose another.</value></data>
+  <data name="SetupFolderHelp.Text" xml:space="preserve"><value>Each profile keeps its Power BI data in this folder. Save creates the folder when it is missing.</value></data>
+  <data name="SetupFindPowerBi" xml:space="preserve"><value>Scan this PC or browse to a Power BI executable to register a version.</value></data>
+  <data name="SetupDefaultRequired" xml:space="preserve"><value>Choose which version profiles use by default.</value></data>
+  <data name="SetupVersionMore.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>More actions</value></data>
+  <data name="SetupVersionMore.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>More actions</value></data>
+
   <!-- XAML MainWindow -->
   <data name="MainWindow.Title" xml:space="preserve"><value>Power BI Launcher</value></data>
   <data name="NavPowerBi.Content" xml:space="preserve"><value>Power BI</value></data>
@@ -24,13 +43,15 @@
   <data name="ProfilesPageTitle.Text" xml:space="preserve"><value>Power BI</value></data>
   <data name="AddProfile.Text" xml:space="preserve"><value>Add profile</value></data>
   <data name="AddProfileButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Add profile (Ctrl+N)</value></data>
+  <data name="AddExistingProfileButton.Content" xml:space="preserve"><value>Add existing profile</value></data>
+  <data name="AddExistingProfileButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add existing profile</value></data>
   <data name="ReorderModeLabel.Text" xml:space="preserve"><value>Reorder mode</value></data>
   <data name="ReorderModeBanner.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Reorder mode</value></data>
   <data name="SettingsTitle.Text" xml:space="preserve"><value>Settings</value></data>
   <data name="SetupVersions.Title" xml:space="preserve"><value>Scan to register Power BI Desktop.</value></data>
   <data name="SetupVersions.Message" xml:space="preserve"><value>Scan, then pick, then confirm. Profiles cannot launch until a default version exists.</value></data>
   <data name="RegisteredVersions.Text" xml:space="preserve"><value>Registered versions</value></data>
-  <data name="RegisteredVersionsHelp.Text" xml:space="preserve"><value>Scan this PC or browse to a Power BI executable. One default version is used when a profile has not picked one.</value></data>
+  <data name="RegisteredVersionsHelp.Text" xml:space="preserve"><value>Scan this PC or browse to a Power BI executable. Profiles use the default version unless you choose another.</value></data>
   <data name="Scan.Text" xml:space="preserve"><value>Scan</value></data>
   <data name="Browse.Text" xml:space="preserve"><value>Browse…</value></data>
   <data name="DefaultVersionBadge.Text" xml:space="preserve"><value>Default</value></data>
@@ -38,6 +59,7 @@
   <data name="VersionRenameDone.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Done (Enter)</value></data>
   <data name="VersionRenameDone.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Confirm rename</value></data>
   <data name="VersionMore.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>More actions</value></data>
+  <data name="VersionChooseDefault.Content" xml:space="preserve"><value>Set as default</value></data>
   <data name="VersionSetDefault.Text" xml:space="preserve"><value>Set as default</value></data>
   <data name="VersionRemove.Text" xml:space="preserve"><value>Remove</value></data>
   <data name="NoVersions.Text" xml:space="preserve"><value>No versions registered.</value></data>
@@ -66,6 +88,10 @@
 
   <!-- XAML Edit Profile -->
   <data name="EditProfileSection.Text" xml:space="preserve"><value>Edit profile</value></data>
+  <data name="AddProfileSection.Text" xml:space="preserve"><value>Add profile</value></data>
+  <data name="AppsSection.Text" xml:space="preserve"><value>Apps</value></data>
+  <data name="AppsHelp.Text" xml:space="preserve"><value>Choose the apps this profile appears on. At least one. Power BI is optional.</value></data>
+  <data name="CardColorPreviewTile.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Card color preview</value></data>
   <data name="UnsavedChanges.Text" xml:space="preserve"><value>Unsaved changes</value></data>
   <data name="SaveChanges.Text" xml:space="preserve"><value>Save changes</value></data>
   <data name="DiscardChanges.Content" xml:space="preserve"><value>Discard</value></data>
@@ -93,21 +119,21 @@
   <data name="DanglingVersion.Title" xml:space="preserve"><value>This profile’s version is gone.</value></data>
   <data name="DanglingVersion.Message" xml:space="preserve"><value>It is no longer in the version registry. Pick another - launch will not fall back to the default version.</value></data>
   <data name="VersionField.Text" xml:space="preserve"><value>Version</value></data>
-  <data name="VersionFieldHelp.Text" xml:space="preserve"><value>Power BI this profile launches.</value></data>
+  <data name="VersionFieldHelp.Text" xml:space="preserve"><value>Choose which version of Power BI Desktop to launch.</value></data>
   <data name="VersionCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Version</value></data>
   <data name="PasswordUnavailable.Title" xml:space="preserve"><value>Saved password unavailable</value></data>
   <data name="PasswordUnavailable.Message" xml:space="preserve"><value>Saved password unavailable on this Windows account or device. Launch is blocked until you save the password again. The current Windows user is not used as a fallback.</value></data>
   <data name="UseIdentity.Text" xml:space="preserve"><value>Use another Windows identity for network access</value></data>
   <data name="AboutIdentity.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>About Windows network identity</value></data>
-  <data name="AboutIdentity.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Used when Power BI connects to Report Server or data sources that use Windows authentication. This does not sign you in to the Power BI service or replace your Entra ID/MFA sign-in.</value></data>
-  <data name="IdentityHelp.Text" xml:space="preserve"><value>Optional.</value></data>
+  <data name="AboutIdentity.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Used only for Windows network access, such as Report Server or on-premises data sources. Companion apps need this identity. This does not sign you in to the Power BI service or replace Entra ID or MFA.</value></data>
+  <data name="IdentityHelp.Text" xml:space="preserve"><value>Optional for Power BI. Required for companion apps. Used only for Windows network access, not Power BI service sign-in.</value></data>
   <data name="IdentityToggle.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="IdentityToggle.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="IdentityToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Use another Windows identity for network access</value></data>
   <data name="IdentityText.Header" xml:space="preserve"><value>Windows network identity</value></data>
   <data name="IdentityText.PlaceholderText" xml:space="preserve"><value>DOMAIN\user or user@domain</value></data>
   <data name="PasswordSaved.Text" xml:space="preserve"><value>Password saved</value></data>
-  <data name="PasswordSavedHelp.Text" xml:space="preserve"><value>Saved, not verified. Wrong or expired credentials show up when Power BI reaches the server.</value></data>
+  <data name="PasswordSavedHelp.Text" xml:space="preserve"><value>Saved, not verified. Wrong or expired credentials show up when a launch reaches the server.</value></data>
   <data name="ReplacePassword.Content" xml:space="preserve"><value>Replace</value></data>
   <data name="ClearIdentity.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="IdentityPassword.Header" xml:space="preserve"><value>Password</value></data>
@@ -143,7 +169,7 @@
   <data name="ProfileLaunchError_DanglingVersion" xml:space="preserve"><value>Could not start Power BI Desktop. The selected version is no longer registered.</value></data>
   <data name="ProfileLaunchError_MicrosoftStoreVersion" xml:space="preserve"><value>Could not start Power BI Desktop. The Microsoft Store version signs every profile in to the same account, so profiles cannot use it. Install the downloaded version of Power BI Desktop, then open settings and scan for it.</value></data>
   <data name="ProfileLaunchError_PasswordUnavailable" xml:space="preserve"><value>The saved password is unavailable on this Windows account or device. Launch is blocked. The current Windows user is not used instead.</value></data>
-  <data name="ProfileLaunchError_ProcessStart" xml:space="preserve"><value>Could not start Power BI Desktop. Error: {0}. Please check settings.</value></data>
+  <data name="ProfileLaunchError_ProcessStart" xml:space="preserve"><value>Could not start the app. Error: {0}. Please check settings.</value></data>
   <data name="ProfileLaunchError_ProfileFolderMigration" xml:space="preserve"><value>Could not move this profile's folder to the new layout: {0}. Close any Power BI Desktop window opened from this profile and try again.</value></data>
   <data name="ProfileLaunchError_ProfileFolderMigrationLeftovers" xml:space="preserve"><value>Could not move this profile's folder to the new layout: some files could not be moved out of the old profile folder. Close any Power BI Desktop window opened from this profile and try again.</value></data>
   <data name="ProfileLaunchError_ProfileFolderUnavailable" xml:space="preserve"><value>Could not prepare this profile's folder: {0}. Check that the folder to store profiles is available, then try again.</value></data>
@@ -191,12 +217,16 @@
   <data name="ProfileCard_WindowsNetworkIdentity" xml:space="preserve"><value>Windows network identity</value></data>
   <data name="ProfileCard_MoreOptions" xml:space="preserve"><value>More options</value></data>
   <data name="EmptyBoardTitle.Text" xml:space="preserve"><value>No profiles yet</value></data>
-  <data name="EmptyBoardDescription.Text" xml:space="preserve"><value>A profile is an isolated Power BI Desktop environment you can launch or edit.</value></data>
+  <data name="EmptyBoardDescription.Text" xml:space="preserve"><value>Add a profile to create an isolated Power BI Desktop environment you can launch.</value></data>
+  <data name="EmptyBoardDescription_PowerBi" xml:space="preserve"><value>Add a profile to create an isolated Power BI Desktop environment you can launch.</value></data>
+  <data name="EmptyBoardDescription_Companion" xml:space="preserve"><value>Add a profile with a Windows network identity, or reuse an existing profile from another app.</value></data>
   <data name="EmptyBoardAddProfile.Text" xml:space="preserve"><value>Add profile</value></data>
   <data name="EmptyBoardAddButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Add profile (Ctrl+N)</value></data>
   <data name="ProfileCard_EditProfile" xml:space="preserve"><value>Edit profile</value></data>
   <data name="ProfileCard_Reorder" xml:space="preserve"><value>Reorder</value></data>
   <data name="ProfileCard_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Board_PowerBi" xml:space="preserve"><value>Power BI</value></data>
+  <data name="Board_RemoveFrom" xml:space="preserve"><value>Remove from {0}</value></data>
   <data name="LaunchOrder_Name" xml:space="preserve"><value>Launch order</value></data>
   <data name="LaunchOrder_Help" xml:space="preserve"><value>Drag to change launch order. Right-click or Alt+Up/Down to move.</value></data>
   <data name="LaunchOrder_MoveUp" xml:space="preserve"><value>Move up</value></data>
@@ -209,11 +239,18 @@
   <data name="EditProfile_Password" xml:space="preserve"><value>Password</value></data>
   <data name="EditProfile_ReenterPassword" xml:space="preserve"><value>Re-enter the password to save it on this device.</value></data>
   <data name="EditProfile_PasswordRequiredHelp" xml:space="preserve"><value>Adding or changing the identity requires a password. Leave blank only to keep a saved one.</value></data>
+  <data name="EditProfile_PowerBi" xml:space="preserve"><value>Power BI</value></data>
+  <data name="EditProfile_IdentityOptional" xml:space="preserve"><value>Optional for Power BI. Required for companion apps. Used only for Windows network access, not Power BI service sign-in.</value></data>
+  <data name="EditProfile_IdentityRequired" xml:space="preserve"><value>Required for companion apps. Used only for Windows network access, not Power BI service sign-in.</value></data>
+  <data name="EditProfile_AppsRequired" xml:space="preserve"><value>Choose at least one app this profile appears on.</value></data>
+  <data name="EditProfile_IdentityRequiredIssue" xml:space="preserve"><value>Enter a Windows network identity such as domain\user or user@domain.</value></data>
+  <data name="EditProfile_PasswordRequiredIssue" xml:space="preserve"><value>Enter the password for this Windows network identity.</value></data>
   <data name="Board_Reorder" xml:space="preserve"><value>Reorder</value></data>
   <data name="Board_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Board_DoneTooltip" xml:space="preserve"><value>Done (Esc)</value></data>
   <data name="Board_ReorderModeOn" xml:space="preserve"><value>Reorder mode on</value></data>
   <data name="Board_ReorderModeOff" xml:space="preserve"><value>Reorder mode off</value></data>
+  <data name="ProfileLaunchError_CompanionUnavailable" xml:space="preserve"><value>This app is unavailable. Check its executable in settings.</value></data>
   <data name="Toast_ReviewSettings" xml:space="preserve"><value>Review these settings, then save to continue.</value></data>
   <data name="Toast_Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="Toast_Starting" xml:space="preserve"><value>Starting Power BI Desktop ({0})...</value></data>
@@ -241,10 +278,13 @@
   <data name="Dialog_Discard" xml:space="preserve"><value>Discard</value></data>
   <data name="Dialog_Stay" xml:space="preserve"><value>Stay</value></data>
   <data name="Dialog_DeleteProfileTitle" xml:space="preserve"><value>Delete profile</value></data>
-  <data name="Dialog_DeleteProfileBody" xml:space="preserve"><value>Are you sure you want to delete the profile "{0}"?
+  <data name="Dialog_DeleteProfileBody" xml:space="preserve"><value>Delete the profile "{0}" from all apps?
 
 This will permanently delete all data stored for this profile and cannot be undone.</value></data>
   <data name="Dialog_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Dialog_RemoveFromTitle" xml:space="preserve"><value>Remove from {0}?</value></data>
+  <data name="Dialog_RemoveFromBody" xml:space="preserve"><value>{0} will stay on its other apps.</value></data>
+  <data name="Dialog_Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="Dialog_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Dialog_ErrorTitle" xml:space="preserve"><value>Error</value></data>
   <data name="Dialog_ConfigUnreadable" xml:space="preserve"><value>{0} could not be read, so the launcher started without it. The file could not be set aside, so changes will not be saved over it. Move or fix the file, then restart the launcher.</value></data>
@@ -258,4 +298,55 @@ This will permanently delete all data stored for this profile and cannot be undo
   <data name="Dialog_PickCardColor" xml:space="preserve"><value>Pick card color</value></data>
   <data name="Dialog_PickAvatarColor" xml:space="preserve"><value>Pick avatar color</value></data>
   <data name="CardColor_System" xml:space="preserve"><value>System</value></data>
+  <data name="ShowCompanionApps.Text" xml:space="preserve"><value>Show companion apps</value></data>
+  <data name="ShowCompanionAppsHelp.Text" xml:space="preserve"><value>Launch SSMS, Visual Studio, VS Code, and other tools with a profile's Windows network identity.</value></data>
+  <data name="ShowApps.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="ShowApps.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="ShowApps.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show companion apps</value></data>
+  <data name="CompanionAppsEditorHelp.Text" xml:space="preserve"><value>Add apps, then save settings. Each saved app gets a tab. Companion apps need a Windows network identity and use your usual Windows folders.</value></data>
+  <data name="SearchCommonApps.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search common apps</value></data>
+  <data name="SearchCommonAppsLabel.Text" xml:space="preserve"><value>Search common apps</value></data>
+  <data name="SearchCommonAppsHelp.Text" xml:space="preserve"><value>Looks for SSMS, Visual Studio, VS Code, and Tabular Editor 2 on this PC. Existing names and order stay as they are.</value></data>
+  <data name="CompanionAppsEmpty.Text" xml:space="preserve"><value>No companion apps yet. Search common apps or add an app.</value></data>
+  <data name="AddApp.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add app</value></data>
+  <data name="AddAppLabel.Text" xml:space="preserve"><value>Add app</value></data>
+  <data name="CompanionApp_SearchPromptTitle" xml:space="preserve"><value>Search for common apps?</value></data>
+  <data name="CompanionApp_SearchPromptBody" xml:space="preserve"><value>Look for SSMS, Visual Studio, VS Code, and Tabular Editor 2 on this PC. Review the apps found before saving settings.</value></data>
+  <data name="CompanionApp_SearchAndAdd" xml:space="preserve"><value>Search and add</value></data>
+  <data name="CompanionApp_NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="CompanionApp_Searching" xml:space="preserve"><value>Searching installed apps…</value></data>
+  <data name="CompanionApp_SearchNone" xml:space="preserve"><value>No common apps found. Browse for an executable instead.</value></data>
+  <data name="CompanionApp_SearchAllPresent" xml:space="preserve"><value>All detected apps are already in the list.</value></data>
+  <data name="CompanionApp_SearchAddedOne" xml:space="preserve"><value>Added 1 app. Review the list and save settings.</value></data>
+  <data name="CompanionApp_SearchAddedMany" xml:space="preserve"><value>Added {0} apps. Review the list and save settings.</value></data>
+  <data name="CompanionApp_SearchFailed" xml:space="preserve"><value>Search failed. Browse for an executable instead.</value></data>
+  <data name="CompanionApp_MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="CompanionApp_MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="CompanionApp_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="CompanionApp_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="CompanionApp_MoveUpNamed" xml:space="preserve"><value>Move up {0}</value></data>
+  <data name="CompanionApp_MoveDownNamed" xml:space="preserve"><value>Move down {0}</value></data>
+  <data name="CompanionApp_EditNamed" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="CompanionApp_RemoveNamed" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="CompanionApp_RowName" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="CompanionApp_AddTitle" xml:space="preserve"><value>Add app</value></data>
+  <data name="CompanionApp_EditTitle" xml:space="preserve"><value>Edit app</value></data>
+  <data name="CompanionApp_Add" xml:space="preserve"><value>Add</value></data>
+  <data name="CompanionApp_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="CompanionApp_SearchInstalled" xml:space="preserve"><value>Search installed apps</value></data>
+  <data name="CompanionApp_SearchInstalledPlaceholder" xml:space="preserve"><value>Type an app name</value></data>
+  <data name="CompanionApp_PathHeader" xml:space="preserve"><value>Executable path</value></data>
+  <data name="CompanionApp_PathPlaceholder" xml:space="preserve"><value>C:\Apps\Program.exe</value></data>
+  <data name="CompanionApp_PathHelp" xml:space="preserve"><value>Full path to a Windows executable. Companion apps start with no arguments.</value></data>
+  <data name="CompanionApp_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="CompanionApp_NameHeader" xml:space="preserve"><value>App name</value></data>
+  <data name="CompanionApp_NameHelp" xml:space="preserve"><value>Shown on the tab and in the tray submenu.</value></data>
+  <data name="CompanionAppValidation_NameEmpty" xml:space="preserve"><value>Enter an app name.</value></data>
+  <data name="CompanionAppValidation_NameReserved" xml:space="preserve"><value>Choose a different name. This tab already exists.</value></data>
+  <data name="CompanionAppValidation_NameDuplicate" xml:space="preserve"><value>Choose a different name. This tab already exists.</value></data>
+  <data name="CompanionAppValidation_PathNotFullyQualified" xml:space="preserve"><value>Enter the full path to an executable.</value></data>
+  <data name="CompanionAppValidation_PathNotExecutable" xml:space="preserve"><value>Choose an existing Windows executable (.exe).</value></data>
+  <data name="CompanionAppValidation_PathDuplicate" xml:space="preserve"><value>This executable is already in the list.</value></data>
+  <data name="CompanionAppValidation_PathInvalid" xml:space="preserve"><value>Check the executable path.</value></data>
+  <data name="CompanionApp_SaveIssue" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

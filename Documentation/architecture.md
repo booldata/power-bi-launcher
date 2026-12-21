@@ -1,7 +1,9 @@
 # Architecture - Power BI Launcher
 
 ## Overview
-A single-project WinUI 3 (Windows App SDK) desktop application with intentionally minimal layering. One main window, two models, JSON config next to the executable, and a UI-free Profile lifecycle + launch isolation module. The app can live in the system tray and launches Power BI Desktop with isolated user environment variables.
+A single-project WinUI 3 (Windows App SDK) desktop application with intentionally minimal layering. One main window, Profile and Settings models, JSON config next to the executable, and a UI-free Profile lifecycle + launch isolation module. The app can live in the system tray and launches Power BI Desktop with isolated user environment variables.
+
+Companion apps are stored in Settings as ordered records with stable IDs. Profiles store Power BI membership and companion IDs. The board and tray filter the shared launch order. ProfileLifecycle resolves each executable and applies the shared network credentials. Only the Power BI path builds an isolated environment.
 
 ## Tech Stack
 | Layer | Technology | Notes |
@@ -42,8 +44,11 @@ Power BI Launcher/
 │   └── EditProfileDirtyState.cs   - UI-free Edit Profile dirty check vs open snapshot or draft defaults
 ├── Settings/                      - Settings / onboarding surface, session, Version registry draft
 │   ├── SettingsPanel.xaml / .cs   - Settings / onboarding UI surface (named elements + events)
+│   ├── CommonAppSearch.cs         - Merge detected BI tools into the Settings draft
+│   ├── SettingsPanelSession.Apps.cs - Companion app search, editing and ordering
 │   ├── SettingsPanelSession.cs    - Settings session coordinator (reset / Scan staging / Browse / Save)
 │   ├── SettingsDirtyState.cs      - UI-free Settings dirty check vs saved snapshot
+│   ├── SettingsSetupState.cs      - UI-free first-run checklist, Finish setup, unambiguous Default Version
 │   └── VersionRegistryDraft.cs    - UI-free uncommitted Version registry + Scan staging
 ├── Versions/                      - Version model, Scan, Version selection, version-facing adapters
 │   ├── PbiVersion.cs / PbiVersionKind.cs - Version registry model (C# type avoids System.Version)
@@ -58,7 +63,8 @@ Power BI Launcher/
 ├── Lifecycle/                     - ProfileLifecycle seam, profile model, paths, migrations
 │   ├── ProfileLifecycle.cs        - UI-free persistence + launch isolation seam
 │   ├── ProfileLaunchResult.cs     - Launch success / error kind + remediation (board + tray)
-│   ├── Profile.cs                 - Profile model (name, Avatar, order, card color, ShowOnTray, VersionId, WindowsNetworkIdentity)
+│   ├── CompanionApp.cs            - Stable ID, name and executable validation
+│   ├── Profile.cs                 - Profile model (name, Avatar, order, card color, ShowOnTray, VersionId, WindowsNetworkIdentity, OnPowerBi, CompanionAppIds)
 │   ├── ProfileCustomAvatarFiles.cs - UI-free custom Avatar copy/delete under Profile root
 │   ├── ProfileDirectoryDelete.cs  - Deletes a Profile folder without following junctions such as Content.IE5
 │   ├── ProfilePaths.cs            - Profile directory path bundle (short layout `<root>\<12-hex>\AppData\{Local,Roaming}`)
@@ -79,7 +85,7 @@ Power BI Launcher/
 │   ├── SettingsValidation.cs      - Settings path validation + behavior enum parsing
 │   ├── WindowBehavior.cs          - Minimize/close behavior enums
 │   ├── UiMode.cs                  - Panel mode enum (Profiles, Settings, Onboarding)
-│   ├── WindowLayoutConstraints.cs - UI-free main-window MinWidth / MinHeight / DefaultWidth (DIP) plus page gutter and form max width
+│   ├── WindowLayoutConstraints.cs - UI-free main-window MinWidth / MinHeight / DefaultWidth (DIP) plus page gutter, form max width, and board max width
 │   ├── LauncherVersionPolicy.cs   - Pure stable X.Y.Z Launcher version parse / compare
 │   ├── LauncherBuildInfo.cs       - Compile-date metadata for About
 │   ├── GitHubReleaseChecker.cs    - Fail-silent startup check plus on-demand detailed result
@@ -88,6 +94,7 @@ Power BI Launcher/
 │   ├── IProfileCredentialStore.cs - Credential Manager contract keyed by Profile ID
 │   ├── WindowsCredentialStore.cs  - Credential Manager adapter keyed by Profile ID
 │   ├── WindowsNetworkIdentityText.cs - Normalize / parse DOMAIN\user or UPN
+│   ├── WindowsProgramDiscovery.cs - Start menu shortcuts and common BI tool install locations
 │   └── ProcessStarter.cs          - Thin process-start adapter
 └── Avatar/                        - Avatar presentation shared by board and Edit Profile
     ├── LogoValidation.cs          - Logo file extension validation
@@ -163,7 +170,8 @@ Saves write `<file>.tmp` beside the target and then rename it over the file, so 
 | `MainWindow` | Shell edge: Fluent top-pivot UI, Drill / reduced-motion navigation, ContentDialog / file / folder / color pickers, tray host wiring, session-only GitHub update InfoBar, Settings About (Built date and Check for updates), Reorder/Done + Add Profile chrome (Add Profile opens an unsaved Edit Profile draft), save-Profiles-when-asked, Settings panel host |
 | `SettingsPanel` | Settings / onboarding UI surface: named elements and events only; no lifecycle or policy. Folder to store Profiles raises Browse / Open requests and shows inline path chrome. About shows the launcher version, Built date, and Check for updates |
 | `SettingsPanelSession` | Owns Settings attach/detach, reset-from-saved, Version registry list via `VersionRegistryDraft.ProjectRows`, Scan staging, Version Browse, folder Browse / Open, Save / Cancel; raises `SettingsSaved` / `SettingsCancelled` |
-| `SettingsDirtyState` | Pure helper: Settings dirty vs saved snapshot; footer Save enablement (onboarding stays savable unless the folder path has an issue); root-change note when Profiles exist |
+| `SettingsDirtyState` | Pure helper: Settings dirty vs saved snapshot; footer Save enablement (first-run Finish setup needs a valid folder and a Default Version); root-change note when Profiles exist |
+| `SettingsSetupState` | Pure helper: first-run checklist progress, Finish setup readiness, and Default Version auto-selection only when exactly one Version is registered |
 | `VersionRegistryDraft` | UI-free uncommitted Version registry (draft Versions, Default Version, rename, Scan staging, row projection) that commits through `ProfileLifecycle` |
 | `ProfileBoardHost` | Owns Profile board refresh cards, empty-board CTA, sync Reorder mode on cards, activate (Launch vs inert via commanding policy, including Launching dwell), overflow More, Launch Order reorder chrome (via `ProfileBoardLaunchOrder`), shortcut enablement, and drop/nudge → apply → refresh |
 | `ProfileCardInteraction` | UI-free commanding policy: card activate kind (Reorder / Launching → inert), automation name, whether header / overflow Reorder is offered (`count >= 2`), card and app shortcut availability, empty-board decision, caption facts, product-icon kind, adaptive More reveal |
@@ -175,7 +183,7 @@ Saves write `<file>.tmp` beside the target and then rename it over the file, so 
 | `WindowCloseGate` / `WindowCloseDecision` | Sibling of the session: title-bar Send-to-tray hide, explicit Exit, dirty discard prompt, force-close, re-entrancy; queries session for dirty / TryDiscard |
 | `ProfileCustomAvatarFiles` | UI-free copy/delete of launcher-owned custom Avatar files under Settings **Folder to store Profiles**: copy a pending image on Save (free name, never overwrites), delete the replaced file after the write succeeds |
 | `ProfileBoardPage` / `EditProfilePage` | Nested Profiles Frame pages; board page is the Grid/ScrollViewer surface the host attaches to; Edit Profile page is UI surface only (controls, local affordances, raise events); while editing, nav → thin Back and board commanding hide |
-| `WindowLayoutConstraints` | Pure helper: preferred window minimum and first-open default width from board + shared page gutter and form max width |
+| `WindowLayoutConstraints` | Pure helper: preferred window minimum and first-open default width from board + shared page gutter, form max width, and board max width |
 | `EditProfileDirtyState` | Pure helper: dirty vs open-time snapshot, or vs draft defaults when the snapshot is null (name, tray, icon, Avatar/card color, Version, Windows network identity) |
 | `ProfileLifecycle` | JSON beside base directory, Version registry, credential persist, Isolated Environment folders, launch start info |
 | `IPbiExecutableInspector` / `IPbiDiscovery` / `IProfileCredentialStore` / `IProcessStarter` | Thin Windows adapters; window and pages consume coordinator results only |
@@ -234,7 +242,7 @@ Settings About Check for updates
 | Version registry | Settings Scan (staging + Confirm) or Browse; exactly one Default Version; Profiles follow it unless `VersionId` is set |
 | Windows network identity | Identity text on the Profile; password in Credential Manager (`booldata.PowerBILauncher/run-as/{profile-guid}`); `UseCredentialsForNetworkingOnly`; not Power BI service / Entra ID / MFA |
 | Drill navigation (Edit Profile) | Profiles `Frame` stack on; `DrillInNavigationTransitionInfo` into Edit Profile; `GoBack` reverse Drill on leave; `SuppressNavigationTransitionInfo` when animations off |
-| Window preferred minimum size | `OverlappedPresenter` mins from `WindowLayoutConstraints` (559×Profiles chrome + one 240-wide card; 32-epx gutters). First-open width is 815 (two profile columns); shrinking and widening still allowed. |
+| Window preferred minimum size | `OverlappedPresenter` mins from `WindowLayoutConstraints` (559×Profiles chrome + one 240-wide card; 32-epx gutters). First-open width is 815 (two profile columns); both scale with the display DPI; shrinking and widening still allowed. On a wide window the board column caps at five 340-DIP cards and centers; the title and actions share the card grid's edges, never narrower than two cards. |
 | Profiles surface Fluent icons | Reorder/Done, Add Profile, and overflow menu items use `FontIcon` + labels; no Launch/Edit badges; Launch Order uses a six-dot grab handle |
 
 ## Known Limitations / Technical Debt

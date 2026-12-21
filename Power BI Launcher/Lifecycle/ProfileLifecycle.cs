@@ -177,7 +177,13 @@ namespace PowerBILauncher
             _profilesSavesBlocked = false;
             MigrateConfigFromCwdIfNeeded();
             Settings = LoadSettingsFromDisk(unreadable);
+            Settings.CompanionApps ??= new();
             Profiles = LoadProfilesFromDisk(pickAvatarColor, unreadable);
+            foreach (Profile profile in Profiles)
+            {
+                profile.CompanionAppIds ??= new();
+                profile.CompanionAppIds.RemoveAll(id => !Settings.CompanionApps.Any(a => a.Id == id));
+            }
             if (!_settingsSavesBlocked)
             {
                 // Without settings.json the Profiles root is only the default, which may not be where the folders live.
@@ -453,10 +459,28 @@ namespace PowerBILauncher
             return true;
         }
 
+        public IReadOnlyList<CompanionApp> FindCommonPrograms() => WindowsProgramDiscovery.FindCommon();
+
+        public IReadOnlyList<CompanionApp> FindInstalledPrograms() => WindowsProgramDiscovery.Find();
+
+        public ProfileLaunchResult TryLaunch(Profile profile, Guid? appId)
+        {
+            if (appId is null) return TryLaunch(profile);
+            CompanionApp? app = Settings.CompanionApps.FirstOrDefault(a => a.Id == appId);
+            if (string.IsNullOrWhiteSpace(profile.WindowsNetworkIdentity))
+                return ProfileLaunchResult.Fail(ProfileLaunchErrorKind.PasswordUnavailable, ProfileLaunchRemediation.EditProfile);
+            if (app is null || !profile.Includes(appId) || !CompanionApp.IsExecutable(app.Path))
+                return ProfileLaunchResult.Fail(ProfileLaunchErrorKind.CompanionUnavailable, ProfileLaunchRemediation.Settings);
+
+            return StartProcess(profile, app.Path, isolate: false);
+        }
+
         public ProfileLaunchResult TryLaunch(Profile profile)
         {
             ArgumentNullException.ThrowIfNull(profile);
 
+            if (!profile.OnPowerBi)
+                return ProfileLaunchResult.Fail(ProfileLaunchErrorKind.CompanionUnavailable, ProfileLaunchRemediation.EditProfile);
             if (Settings.Versions.Count == 0)
             {
                 return ProfileLaunchResult.Fail(
@@ -537,13 +561,18 @@ namespace PowerBILauncher
                     pathBudget: pathTooLong);
             }
 
+            return StartProcess(profile, version.Path, isolate: true);
+        }
+
+        private ProfileLaunchResult StartProcess(Profile profile, string path, bool isolate)
+        {
             string? password = null;
             string? identityUserName = null;
             string? identityDomain = null;
             if (!string.IsNullOrWhiteSpace(profile.WindowsNetworkIdentity))
             {
                 ProfileCredentialRead read = _credentialStore.TryRead(profile.Id);
-                if (read.Kind != ProfileCredentialReadKind.Found || read.Password is null)
+                if (read.Kind != ProfileCredentialReadKind.Found || string.IsNullOrEmpty(read.Password))
                 {
                     return ProfileLaunchResult.Fail(
                         ProfileLaunchErrorKind.PasswordUnavailable,
@@ -566,7 +595,11 @@ namespace PowerBILauncher
             ProcessStartInfo startInfo;
             try
             {
-                startInfo = CreateLaunchStartInfo(profile, version.Path);
+                startInfo = isolate ? CreateLaunchStartInfo(profile, path) : new ProcessStartInfo(path)
+                {
+                    UseShellExecute = false,
+                    WorkingDirectory = Path.GetDirectoryName(path)!
+                };
             }
             catch (Exception ex) when (IsFileSystemFailure(ex))
             {
@@ -766,6 +799,14 @@ namespace PowerBILauncher
             if (ProfileSavesBlocked)
             {
                 return ProfileSaveResult.ProfilesFileFailed(null, credentialRestored: true);
+            }
+
+            if (profile.CompanionAppIds.Count > 0)
+            {
+                if (!identityEnabled || !WindowsNetworkIdentityText.TryParse(identityText, out _, out _))
+                    return ProfileSaveResult.IdentityFailed(IdentityPersistErrorKind.IdentityEmpty, null);
+                if (string.IsNullOrEmpty(password) && GetPasswordStatus(profile.Id) != ProfileCredentialReadKind.Found)
+                    return ProfileSaveResult.IdentityFailed(IdentityPersistErrorKind.PasswordRequired, null);
             }
 
             bool changesCredential = !identityEnabled || !string.IsNullOrEmpty(password);

@@ -27,7 +27,10 @@ public class EnglishResourceSentenceCaseTests
         "Desktop",
         "Enter",
         "Esc",
-        "Reorder"
+        "Reorder",
+        "Visual Studio",
+        "VS Code",
+        "Tabular Editor 2"
     ];
 
     [Fact]
@@ -59,22 +62,38 @@ public class EnglishResourceSentenceCaseTests
 
         Assert.Equal("Power BI", table["ProfilesPageTitle.Text"]);
         Assert.Equal("Edit profile", table["EditProfileSection.Text"]);
+        Assert.Equal("Add profile", table["AddProfileSection.Text"]);
+        Assert.Equal("Apps", table["AppsSection.Text"]);
         Assert.Equal(
-            "Scan this PC or browse to a Power BI executable. One default version is used when a profile has not picked one.",
+            "Choose the apps this profile appears on. At least one. Power BI is optional.",
+            table["AppsHelp.Text"]);
+        Assert.Equal(
+            "Scan this PC or browse to a Power BI executable. Profiles use the default version unless you choose another.",
             table["RegisteredVersionsHelp.Text"]);
         Assert.Equal(
             "Root folder where profile data is stored.",
             table["FolderToStoreProfilesHelp.Text"]);
         Assert.Equal("Registered versions", table["RegisteredVersions.Text"]);
         Assert.Equal("Folder to store profiles", table["FolderToStoreProfiles.Text"]);
-        Assert.Equal("Power BI this profile launches.", table["VersionFieldHelp.Text"]);
-        Assert.Equal("Optional.", table["IdentityHelp.Text"]);
+        Assert.Equal(
+            "Choose which version of Power BI Desktop to launch.",
+            table["VersionFieldHelp.Text"]);
+        Assert.Equal(
+            "Optional for Power BI. Required for companion apps. Used only for Windows network access, not Power BI service sign-in.",
+            table["IdentityHelp.Text"]);
         Assert.Equal(
             "Leave on default version unless this profile needs another. Launch will not fall back if this version is gone.",
             table["AboutVersion.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"]);
         Assert.Equal(
-            "Used when Power BI connects to Report Server or data sources that use Windows authentication. This does not sign you in to the Power BI service or replace your Entra ID/MFA sign-in.",
+            "Used only for Windows network access, such as Report Server or on-premises data sources. Companion apps need this identity. This does not sign you in to the Power BI service or replace Entra ID or MFA.",
             table["AboutIdentity.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"]);
+        Assert.Equal("Choose at least one app this profile appears on.", table["EditProfile_AppsRequired"]);
+        Assert.Equal(
+            "Enter a Windows network identity such as domain\\user or user@domain.",
+            table["EditProfile_IdentityRequiredIssue"]);
+        Assert.Equal(
+            "Enter the password for this Windows network identity.",
+            table["EditProfile_PasswordRequiredIssue"]);
         Assert.Equal(
             "Off hides this profile from the tray. It remains on the board.",
             table["AboutTray.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"]);

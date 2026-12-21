@@ -9,6 +9,9 @@ namespace PowerBILauncher
     {
         public string UserProfilePath { get; set; } = GetDefaultUserProfilePath();
         public List<PbiVersion> Versions { get; set; } = new();
+        public bool HasEnabledCompanionApps { get; set; }
+        public bool ShowCompanionApps { get; set; }
+        public List<CompanionApp> CompanionApps { get; set; } = new();
         public Guid? DefaultVersionId { get; set; }
 
         /// <summary>

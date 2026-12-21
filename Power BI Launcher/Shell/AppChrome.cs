@@ -31,6 +31,7 @@ public static class AppChrome
         ArgumentNullException.ThrowIfNull(result);
         return result.ErrorKind switch
         {
+            ProfileLaunchErrorKind.CompanionUnavailable => Get("ProfileLaunchError_CompanionUnavailable"),
             ProfileLaunchErrorKind.MissingFile => Get("ProfileLaunchError_MissingFile"),
             ProfileLaunchErrorKind.NotPowerBiDesktop => Get("ProfileLaunchError_NotPowerBiDesktop"),
             ProfileLaunchErrorKind.NoDefaultVersion => Get("ProfileLaunchError_NoDefaultVersion"),
@@ -87,6 +88,7 @@ public static class AppChrome
             SettingsIssueKind.FolderEmpty => Get("SettingsIssue_FolderEmpty"),
             SettingsIssueKind.FolderMissing => Get("SettingsIssue_FolderMissing"),
             SettingsIssueKind.FolderRelative => Get("SettingsIssue_FolderRelative"),
+            SettingsIssueKind.ProfileWithoutApp => $"Add these profiles to another app first: {issue.OsDetail}",
             SettingsIssueKind.FolderInvalidCharacters => Get("SettingsIssue_FolderInvalidCharacters"),
             SettingsIssueKind.DefaultVersionRequired => Get("SettingsIssue_DefaultVersionRequired"),
             SettingsIssueKind.VersionNotPowerBiDesktop =>
@@ -217,8 +219,20 @@ public static class AppChrome
         return caption.VersionDisplayName;
     }
 
+    public static string CompanionAppValidation(CompanionAppValidationKind kind) =>
+        kind switch
+        {
+            CompanionAppValidationKind.NameEmpty => Get("CompanionAppValidation_NameEmpty"),
+            CompanionAppValidationKind.NameReserved => Get("CompanionAppValidation_NameReserved"),
+            CompanionAppValidationKind.NameDuplicate => Get("CompanionAppValidation_NameDuplicate"),
+            CompanionAppValidationKind.PathNotFullyQualified => Get("CompanionAppValidation_PathNotFullyQualified"),
+            CompanionAppValidationKind.PathNotExecutable => Get("CompanionAppValidation_PathNotExecutable"),
+            CompanionAppValidationKind.PathDuplicate => Get("CompanionAppValidation_PathDuplicate"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+        };
+
     public static string SettingsTitle(bool onboarding) =>
-        onboarding ? Get("Settings_WelcomeTitle") : Get("Settings_Title");
+        onboarding ? Get("SetupWelcomeTitle") : Get("Settings_Title");
 
     public static string PhotoAction(bool hasCustomPhoto) =>
         hasCustomPhoto ? Get("EditProfile_ChangeIcon") : Get("EditProfile_UploadIcon");

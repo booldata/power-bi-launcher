@@ -11,6 +11,21 @@ publishes the matching section body for the tag.
 
 ## [Unreleased]
 
+### Added
+
+- Companion apps: turn on **Show companion apps** to add programs such as SSMS, Visual Studio, VS Code, and Tabular Editor 2, then launch a Profile from that app's tab or the tray. Companion launches use the Profile's Windows network identity and the usual Windows folders.
+- **Search common apps** looks for SSMS, Visual Studio, VS Code, and Tabular Editor 2. The first time **Show companion apps** is turned on, the launcher offers **Search and add** or **Not now**.
+
+### Changed
+
+- First-run setup opens **Welcome to Power BI Launcher** with a short checklist. **Finish setup** stays unavailable until a Default Version and a valid **Folder to store profiles** are set. While several versions are registered and none is the default, each row shows **Set as default**. Companion apps, window behavior, and About sit under **Optional settings**.
+- On a wide window, the Profile board stays a centered column of cards up to five across, and the title, actions, and status line follow that column. Empty boards say what to do next. First-run setup no longer shows a long status message.
+- Settings and Edit Profile use the same centered column, with the save buttons at its left edge. Edit Profile shows a problem next to the field it belongs to. The letter avatar follows the name as you type, and starting or ending a rename no longer moves the page.
+
+### Fixed
+
+- The window can no longer shrink below its smallest usable size on displays scaled above 100%.
+
 ## [1.0.1] - 2026-11-04
 
 ### Changed

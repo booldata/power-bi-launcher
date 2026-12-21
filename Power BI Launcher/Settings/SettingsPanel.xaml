@@ -21,68 +21,119 @@
             HorizontalScrollMode="Disabled">
             <Grid
                 HorizontalAlignment="Stretch"
-                Padding="{StaticResource PageRightGutter}">
-        <StackPanel
-            x:Name="SettingsFormPanel"
-            MaxWidth="{StaticResource FormPageMaxWidth}"
-            HorizontalAlignment="Left"
-            Spacing="12">
+                Padding="{StaticResource PageRightGutter}"
+                SizeChanged="SettingsColumnHost_SizeChanged">
+                <StackPanel
+                    x:Name="SettingsColumn"
+                    MaxWidth="{StaticResource FormPageMaxWidth}"
+                    HorizontalAlignment="Center"
+                    Spacing="12">
             <TextBlock x:Name="SettingsTitle" x:Uid="SettingsTitle" Text="Settings" Style="{StaticResource TitleTextBlockStyle}"/>
-
-            <InfoBar
-                x:Name="SetupVersionsInfoBar"
-                x:Uid="SetupVersions"
-                IsOpen="True"
-                IsClosable="False"
-                Severity="Informational"
-                Title="Scan to register Power BI Desktop."
-                Message="Scan, then pick, then confirm. Profiles cannot launch until a default version exists."
+            <TextBlock
+                x:Name="SetupWelcomeHelp"
+                x:Uid="SetupWelcomeHelp"
+                Text="Keep each Power BI environment separate. Scan or browse to get started."
+                Opacity="0.7"
+                TextWrapping="WrapWholeWords"
                 Visibility="Collapsed"
-                AutomationProperties.AutomationId="SetupVersionsInfoBar"/>
+                AutomationProperties.AutomationId="SetupWelcomeHelp"/>
 
-            <Border Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1">
-                <StackPanel Spacing="12">
-                    <Grid ColumnSpacing="12">
+            <Border
+                x:Name="SetupChecklistCard"
+                Padding="16"
+                CornerRadius="{StaticResource ControlCornerRadius}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Visibility="Collapsed"
+                AutomationProperties.AutomationId="SetupChecklistCard">
+                <StackPanel Spacing="8">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Uid="RegisteredVersions" Text="Registered versions" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                            <TextBlock
-                                x:Uid="RegisteredVersionsHelp"
-                                Text="Scan this PC or browse to a Power BI executable. One default version is used when a profile has not picked one."
-                                Opacity="0.7"
-                                TextWrapping="WrapWholeWords"/>
-                        </StackPanel>
-                        <StackPanel
+                        <TextBlock
+                            x:Uid="SetupChecklist"
+                            Text="Setup"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock
+                            x:Name="SetupChecklistProgress"
                             Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            VerticalAlignment="Center">
-                            <Button
-                                x:Name="ScanVersionsButton"
-                                Click="ScanVersionsButton_Click"
-                                AutomationProperties.AutomationId="ScanVersionsButton">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE721;" FontSize="16"/>
-                                    <TextBlock x:Uid="Scan" Text="Scan"/>
-                                </StackPanel>
-                            </Button>
-                            <Button
-                                x:Name="BrowseVersionButton"
-                                Click="BrowseVersionButton_Click"
-                                AutomationProperties.AutomationId="BrowseVersionButton">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE8E5;" FontSize="16"/>
-                                    <TextBlock x:Uid="Browse" Text="Browse…"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Opacity="0.7"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="SetupChecklistProgress"/>
                     </Grid>
+                    <Grid ColumnSpacing="8" AutomationProperties.AutomationId="SetupTaskFindPowerBi">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="SetupTaskFindPowerBiIcon" Glyph="&#xE739;" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SetupTaskFindPowerBi" Grid.Column="1" TextWrapping="WrapWholeWords" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnSpacing="8" AutomationProperties.AutomationId="SetupTaskChooseDefault">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="SetupTaskChooseDefaultIcon" Glyph="&#xE739;" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SetupTaskChooseDefault" Grid.Column="1" TextWrapping="WrapWholeWords" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Grid ColumnSpacing="8" AutomationProperties.AutomationId="SetupTaskReviewFolder">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="SetupTaskReviewFolderIcon" Glyph="&#xE739;" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SetupTaskReviewFolder" Grid.Column="1" TextWrapping="WrapWholeWords" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+        <StackPanel
+            x:Name="SettingsFormPanel"
+            Spacing="12">
+
+            <Border
+                x:Name="VersionsCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock x:Name="VersionsLabel" x:Uid="SetupVersionsLabel" Text="Power BI Desktop versions" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                        <TextBlock
+                            x:Name="VersionsHelp"
+                            x:Uid="SetupVersionsHelp"
+                            Text="Profiles use the default version unless you choose another."
+                            Opacity="0.7"
+                            TextWrapping="WrapWholeWords"/>
+                    </StackPanel>
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            x:Name="ScanVersionsButton"
+                            Click="ScanVersionsButton_Click"
+                            AutomationProperties.AutomationId="ScanVersionsButton">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE721;" FontSize="16"/>
+                                <TextBlock x:Uid="Scan" Text="Scan"/>
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="BrowseVersionButton"
+                            Click="BrowseVersionButton_Click"
+                            AutomationProperties.AutomationId="BrowseVersionButton">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="16"/>
+                                <TextBlock x:Uid="Browse" Text="Browse…"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
 
                     <ListView
                         x:Name="VersionsListView"
@@ -169,6 +220,17 @@
                                             Style="{StaticResource CaptionTextBlockStyle}"
                                             Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"/>
                                     </Border>
+                                    <Button
+                                        x:Uid="VersionChooseDefault"
+                                        Grid.Column="1"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Content="Set as default"
+                                        Visibility="{x:Bind ChooseDefaultVisibility}"
+                                        Click="VersionSetDefaultMenu_Click"
+                                        Tag="{x:Bind Id}"
+                                        AutomationProperties.Name="{x:Bind SetDefaultAutomationName}"
+                                        AutomationProperties.AutomationId="{x:Bind SetDefaultAutomationId}"/>
                                     <!-- MinWidth keeps Desktop and Report Server badges the same width across rows. -->
                                     <Border
                                         Grid.Column="2"
@@ -190,13 +252,13 @@
                                     </Border>
 
                                     <Button
-                                        x:Uid="VersionMore"
+                                        x:Uid="SetupVersionMore"
                                         Grid.Column="3"
                                         Margin="8,0,0,0"
                                         Padding="8"
                                         VerticalAlignment="Center"
                                         Tag="{x:Bind Id}"
-                                        ToolTipService.ToolTip="{x:Bind RemoveTooltip}"
+                                        ToolTipService.ToolTip="More actions"
                                         AutomationProperties.Name="More actions"
                                         AutomationProperties.HelpText="{x:Bind RemoveTooltip}"
                                         AutomationProperties.AutomationId="{x:Bind MoreButtonAutomationId}">
@@ -238,94 +300,188 @@
                         Opacity="0.7"
                         Visibility="Collapsed"
                         AutomationProperties.AutomationId="VersionsEmptyText"/>
+                    <InfoBar
+                        x:Name="VersionsIssueInfoBar"
+                        IsOpen="False"
+                        IsClosable="False"
+                        Severity="Error"
+                        Visibility="Collapsed"
+                        AutomationProperties.AutomationId="VersionsIssueInfoBar"/>
                 </StackPanel>
             </Border>
 
-            <Border Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+            <Border
+                x:Name="FolderCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1">
-                <Grid ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Width="{StaticResource CardLabelColumnWidth}" Spacing="2">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
                         <TextBlock x:Uid="FolderToStoreProfiles" Text="Folder to store profiles" Style="{StaticResource BodyStrongTextBlockStyle}"/>
-                        <TextBlock x:Uid="FolderToStoreProfilesHelp" Text="Root folder where profile data is stored." Opacity="0.7" TextWrapping="WrapWholeWords"/>
+                        <TextBlock x:Name="FolderHelp" x:Uid="SetupFolderHelp" Text="Each profile keeps its Power BI data in this folder. Save creates the folder when it is missing." Opacity="0.7" TextWrapping="WrapWholeWords"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Top">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Border
-                                x:Name="UserProfilePathErrorBorder"
-                                BorderThickness="2"
-                                BorderBrush="Transparent"
-                                CornerRadius="{StaticResource ControlCornerRadius}"
-                                Padding="1">
-                                <TextBox
-                                    x:Name="UserProfilePathTextBox"
-                                    AcceptsReturn="False"
-                                    TextWrapping="NoWrap"
-                                    IsSpellCheckEnabled="False"
-                                    VerticalAlignment="Center"
-                                    TextChanged="SettingsForm_TextChanged"
-                                    AutomationProperties.AutomationId="UserProfilePathTextBox"/>
-                            </Border>
+                    <Border
+                        x:Name="UserProfilePathErrorBorder"
+                        BorderThickness="2"
+                        BorderBrush="Transparent"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Padding="1">
+                        <TextBox
+                            x:Name="UserProfilePathTextBox"
+                            AcceptsReturn="False"
+                            TextWrapping="NoWrap"
+                            IsSpellCheckEnabled="False"
+                            VerticalAlignment="Center"
+                            TextChanged="SettingsForm_TextChanged"
+                            AutomationProperties.AutomationId="UserProfilePathTextBox"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            x:Name="BrowseProfilesFolderButton"
+                            VerticalAlignment="Center"
+                            Click="BrowseProfilesFolderButton_Click"
+                            AutomationProperties.Name="Browse…"
+                            AutomationProperties.AutomationId="BrowseProfilesFolderButton">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8B7;" FontSize="16"/>
+                                <TextBlock x:Uid="Browse" Text="Browse…"/>
+                            </StackPanel>
+                        </Button>
+                        <Grid
+                            x:Name="OpenProfilesFolderTooltipHost"
+                            VerticalAlignment="Center">
                             <Button
-                                x:Name="BrowseProfilesFolderButton"
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Click="BrowseProfilesFolderButton_Click"
-                                AutomationProperties.Name="Browse…"
-                                AutomationProperties.AutomationId="BrowseProfilesFolderButton">
+                                x:Name="OpenProfilesFolderButton"
+                                IsEnabled="False"
+                                Click="OpenProfilesFolderButton_Click"
+                                AutomationProperties.Name="Open folder"
+                                AutomationProperties.AutomationId="OpenProfilesFolderButton">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE8B7;" FontSize="16"/>
-                                    <TextBlock x:Uid="Browse" Text="Browse…"/>
+                                    <FontIcon Glyph="&#xE8A7;" FontSize="16"/>
+                                    <TextBlock x:Uid="OpenFolder" Text="Open folder"/>
                                 </StackPanel>
                             </Button>
-                            <Grid
-                                x:Name="OpenProfilesFolderTooltipHost"
-                                Grid.Column="2"
-                                VerticalAlignment="Center">
-                                <Button
-                                    x:Name="OpenProfilesFolderButton"
-                                    IsEnabled="False"
-                                    Click="OpenProfilesFolderButton_Click"
-                                    AutomationProperties.Name="Open folder"
-                                    AutomationProperties.AutomationId="OpenProfilesFolderButton">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon Glyph="&#xE8A7;" FontSize="16"/>
-                                        <TextBlock x:Uid="OpenFolder" Text="Open folder"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
                         </Grid>
-                        <InfoBar
-                            x:Name="ProfilesFolderIssueInfoBar"
-                            IsOpen="False"
-                            IsClosable="False"
-                            Severity="Error"
-                            Visibility="Collapsed"
-                            AutomationProperties.AutomationId="ProfilesFolderIssueInfoBar"/>
+                    </StackPanel>
+                    <InfoBar
+                        x:Name="ProfilesFolderIssueInfoBar"
+                        IsOpen="False"
+                        IsClosable="False"
+                        Severity="Error"
+                        Visibility="Collapsed"
+                        AutomationProperties.AutomationId="ProfilesFolderIssueInfoBar"/>
+                    <TextBlock
+                        x:Name="ProfilesFolderRootChangeNote"
+                        x:Uid="ProfilesFolderRootChangeNote"
+                        Text="Changing this folder does not move existing profile folders."
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Opacity="0.7"
+                        TextWrapping="WrapWholeWords"
+                        Visibility="Collapsed"
+                        AutomationProperties.AutomationId="ProfilesFolderRootChangeNote"/>
+                </StackPanel>
+            </Border>
+
+            <ToggleButton
+                x:Name="OptionalSettingsButton"
+                x:Uid="SetupOptionalSettings"
+                Content="Optional settings"
+                HorizontalAlignment="Left"
+                Click="OptionalSettingsButton_Click"
+                Visibility="Collapsed"
+                AutomationProperties.AutomationId="OptionalSettingsButton"/>
+
+            <Border
+                x:Name="CompanionAppsCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                x:Uid="ShowCompanionApps"
+                                Text="Show companion apps"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                            <TextBlock
+                                x:Uid="ShowCompanionAppsHelp"
+                                Text="Launch SSMS, Visual Studio, VS Code, and other tools with a profile's Windows network identity."
+                                Opacity="0.7"
+                                TextWrapping="WrapWholeWords"/>
+                        </StackPanel>
+                        <ToggleSwitch
+                            x:Name="ShowApps"
+                            x:Uid="ShowApps"
+                            x:FieldModifier="public"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ShowApps"/>
+                    </Grid>
+                    <StackPanel x:Name="AppEditor" x:FieldModifier="public" Spacing="12">
                         <TextBlock
-                            x:Name="ProfilesFolderRootChangeNote"
-                            x:Uid="ProfilesFolderRootChangeNote"
-                            Text="Changing this folder does not move existing profile folders."
-                            Style="{StaticResource CaptionTextBlockStyle}"
+                            x:Uid="CompanionAppsEditorHelp"
+                            Text="Add apps, then save settings. Each saved app gets a tab. Companion apps need a Windows network identity and use your usual Windows folders."
+                            Opacity="0.7"
+                            TextWrapping="WrapWholeWords"/>
+                        <StackPanel Spacing="4">
+                            <Button
+                                x:Name="SearchCommonApps"
+                                x:Uid="SearchCommonApps"
+                                x:FieldModifier="public"
+                                HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="SearchCommonApps">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE721;" FontSize="16"/>
+                                    <TextBlock x:Uid="SearchCommonAppsLabel" Text="Search common apps"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock
+                                x:Uid="SearchCommonAppsHelp"
+                                Text="Looks for SSMS, Visual Studio, VS Code, and Tabular Editor 2 on this PC. Existing names and order stay as they are."
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Opacity="0.7"
+                                TextWrapping="WrapWholeWords"/>
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="CommonAppsStatus"
+                            x:FieldModifier="public"
+                            TextWrapping="Wrap"
+                            AutomationProperties.LiveSetting="Polite"
+                            Visibility="Collapsed"/>
+                        <TextBlock
+                            x:Name="AppsEmptyText"
+                            x:Uid="CompanionAppsEmpty"
+                            x:FieldModifier="public"
+                            Text="No companion apps yet. Search common apps or add an app."
                             Opacity="0.7"
                             TextWrapping="WrapWholeWords"
                             Visibility="Collapsed"
-                            AutomationProperties.AutomationId="ProfilesFolderRootChangeNote"/>
+                            AutomationProperties.AutomationId="AppsEmptyText"/>
+                        <StackPanel x:Name="AppRows" x:FieldModifier="public" Spacing="8"/>
+                        <Button
+                            x:Name="AddApp"
+                            x:Uid="AddApp"
+                            x:FieldModifier="public"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="AddApp">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE710;" FontSize="16"/>
+                                <TextBlock x:Uid="AddAppLabel" Text="Add app"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
-                </Grid>
+                </StackPanel>
             </Border>
 
-            <Border Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+            <Border
+                x:Name="MinimizeBehaviorCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1">
@@ -350,7 +506,9 @@
                 </Grid>
             </Border>
 
-            <Border Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+            <Border
+                x:Name="CloseBehaviorCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1">
@@ -375,7 +533,9 @@
                 </Grid>
             </Border>
 
-            <Border Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
+            <Border
+                x:Name="AboutCard"
+                Padding="16" CornerRadius="{StaticResource ControlCornerRadius}"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1">
@@ -478,6 +638,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <CheckBox
+                                MinWidth="0"
                                 IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
                                 IsEnabled="{x:Bind IsSupported}"
                                 VerticalAlignment="Center"
@@ -535,6 +696,7 @@
                     AutomationProperties.AutomationId="CancelScanButton"/>
             </StackPanel>
         </StackPanel>
+                </StackPanel>
             </Grid>
         </ScrollViewer>
 
@@ -545,9 +707,11 @@
             Padding="{StaticResource PageCommandFooterPadding}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0">
+            <Grid Padding="{StaticResource PageRightGutter}" SizeChanged="SettingsColumnHost_SizeChanged">
             <StackPanel
+                x:Name="SettingsFooterColumn"
                 MaxWidth="{StaticResource FormPageMaxWidth}"
-                HorizontalAlignment="Left"
+                HorizontalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">
                 <Button
@@ -565,6 +729,7 @@
                     Click="CancelSettingsButton_Click"
                     AutomationProperties.AutomationId="CancelSettingsButton"/>
             </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>
