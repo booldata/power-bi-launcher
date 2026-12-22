@@ -11,7 +11,7 @@ publishes the matching section body for the tag.
 
 ## [Unreleased]
 
-## [1.1.0-beta.1] - 2026-12-21
+## [1.1.0-beta.1] - 2026-12-22
 
 ### Added
 
