@@ -61,6 +61,15 @@ public class VersionRegistryRowTests
     }
 
     [Fact]
+    public void Row_offers_the_default_choice_only_while_no_version_is_the_default()
+    {
+        var version = new PbiVersion { DisplayName = "Desktop", Path = @"C:\PBI\PBIDesktop.exe" };
+        Assert.True(new VersionRegistryRow(version, false, false, 2, defaultMissing: true).NeedsDefault);
+        Assert.False(new VersionRegistryRow(version, false, false, 2).NeedsDefault);
+        Assert.False(new VersionRegistryRow(version, true, false, 2).NeedsDefault);
+    }
+
+    [Fact]
     public void RemoveTooltip_explains_why_the_default_cannot_be_removed()
     {
         Assert.Null(Row(@"C:\PBI\PBIDesktop.exe", isDefault: false).RemoveTooltip);

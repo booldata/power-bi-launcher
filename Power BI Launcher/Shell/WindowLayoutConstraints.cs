@@ -16,6 +16,12 @@ public static class WindowLayoutConstraints
     /// </summary>
     public const double FormPageMaxWidth = 800;
 
+    /// <summary>
+    /// Max width of the Profile board column (five 340-DIP cards plus gaps).
+    /// Must match <c>BoardMaxContentWidth</c> in <c>App.xaml</c>.
+    /// </summary>
+    public static double BoardMaxContentWidth => ProfileBoardLayout.MaxContentWidth;
+
     /// <summary>Body content <c>Border</c> left padding.</summary>
     public const double BodyPaddingLeft = PageGutter;
 
@@ -84,6 +90,12 @@ public static class WindowLayoutConstraints
     /// </summary>
     public static double BoardContentWidth(double scrollerWidth) =>
         System.Math.Max(0, scrollerWidth - BodyPaddingRight);
+
+    /// <summary>
+    /// Board layout width: <see cref="BoardContentWidth"/> capped at <see cref="BoardMaxContentWidth"/>.
+    /// </summary>
+    public static double BoardLayoutWidth(double scrollerWidth) =>
+        ProfileBoardLayout.LayoutWidth(BoardContentWidth(scrollerWidth));
 
     /// <summary>
     /// Max scroller width that still fits exactly one column

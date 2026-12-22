@@ -35,10 +35,12 @@ Rejected: linking or copying the package folder per Profile (sign-in stays share
 
 ## Windows network identity
 
-- Optional and off by default. Stores a `DOMAIN\user` or UPN on the Profile.
+- One per Profile. On a Profile that is on Power BI alone, it stays optional and off by default. A Profile on any [companion app](companion-apps.md) requires one.
+- Stores a `DOMAIN\user` or UPN on the Profile.
 - The password is stored **only** in Windows Credential Manager, keyed by Profile ID, so two Profiles with the same username keep separate passwords. It is never written to `profiles.json`.
 - The password is not validated when saved. If it is missing or unreadable at launch, the launch stops and offers **Edit Profile**; it never falls back to the current Windows user.
 - Launch uses the network-only credentials option (same as `RUNAS /netonly`) and keeps Profile isolation.
+- Companion apps use this same identity. They do not get a second one, and they do not get Profile isolation. See [companion apps](companion-apps.md).
 - This is **not** Power BI service, Entra ID, MFA, or SSO sign-in.
 
 Rejected: cloud or shared password vaults, MFA/SSO-aware sign-in.

@@ -22,20 +22,27 @@
             <Grid
                 HorizontalAlignment="Stretch"
                 Padding="{StaticResource PageRightGutter}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="{StaticResource FormPageMaxWidth}"/>
-                </Grid.ColumnDefinitions>
         <StackPanel
-            Spacing="{StaticResource SectionSpacing}"
+            x:Name="EditProfileForm"
+            MaxWidth="{StaticResource FormPageMaxWidth}"
             HorizontalAlignment="Stretch"
+            Spacing="{StaticResource SectionSpacing}"
             Padding="0,0,0,16">
 
             <StackPanel Spacing="{StaticResource SectionTitleSpacing}">
                 <TextBlock
+                    x:Name="EditProfileTitle"
                     x:Uid="EditProfileSection"
                     Text="Edit profile"
                     Style="{StaticResource TitleTextBlockStyle}"
                     VerticalAlignment="Center"/>
+                <TextBlock
+                    x:Name="AddProfileTitle"
+                    x:Uid="AddProfileSection"
+                    Text="Add profile"
+                    Style="{StaticResource TitleTextBlockStyle}"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed"/>
                 <Border
                     x:Name="IdentityLookCard"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -54,13 +61,15 @@
                                 Spacing="12"
                                 VerticalAlignment="Top"
                                 HorizontalAlignment="Stretch">
+                            <!-- Fixed row height and actions width, and the same text inset in both states:
+                                 starting or ending a rename must not move anything. -->
                             <Grid
+                                Height="52"
                                 ColumnSpacing="12"
-                                VerticalAlignment="Center"
                                 HorizontalAlignment="Stretch">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="76"/>
                                 </Grid.ColumnDefinitions>
 
                                 <Button
@@ -68,19 +77,28 @@
                                     x:Uid="ProfileNamePencil"
                                     Background="{ThemeResource ControlFillColorTransparentBrush}"
                                     BorderThickness="0"
-                                    Padding="0"
+                                    Padding="14,0,12,0"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Left"
-                                    VerticalAlignment="Center"
+                                    VerticalAlignment="Stretch"
                                     Click="RenameButton_Click"
                                     ToolTipService.ToolTip="Click to rename"
                                     AutomationProperties.Name="Profile name"
                                     AutomationProperties.AutomationId="ProfileNameDisplay">
-                                    <TextBlock
-                                        x:Name="NameDisplay"
-                                        Style="{StaticResource TitleTextBlockStyle}"
-                                        TextWrapping="NoWrap"
-                                        TextTrimming="CharacterEllipsis"/>
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="NameDisplay"
+                                            Style="{StaticResource TitleTextBlockStyle}"
+                                            TextWrapping="NoWrap"
+                                            TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock
+                                            x:Name="NamePlaceholder"
+                                            Style="{StaticResource TitleTextBlockStyle}"
+                                            Foreground="{ThemeResource TextControlPlaceholderForeground}"
+                                            TextWrapping="NoWrap"
+                                            Visibility="Collapsed"
+                                            AutomationProperties.AccessibilityView="Raw"/>
+                                    </Grid>
                                 </Button>
 
                                 <Button
@@ -133,9 +151,10 @@
                                     x:Uid="ProfileNameBox"
                                     Grid.Column="0"
                                     MinWidth="0"
-                                    VerticalAlignment="Center"
+                                    Padding="11,7"
+                                    VerticalAlignment="Stretch"
                                     Visibility="Collapsed"
-                                    TextWrapping="Wrap"
+                                    TextWrapping="NoWrap"
                                     PlaceholderText="Profile name"
                                     TextChanged="NameEditBox_TextChanged"
                                     KeyDown="NameEditBox_KeyDown"
@@ -188,6 +207,7 @@
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                x:Uid="CardColorPreviewTile"
                                 AutomationProperties.Name="Card color preview"
                                 AutomationProperties.AutomationId="CardColorPreviewBorder">
                                 <Grid
@@ -311,6 +331,37 @@
                 </Border>
             </StackPanel>
 
+            <StackPanel
+                x:Name="AppChoices"
+                x:FieldModifier="public"
+                Spacing="{StaticResource SectionTitleSpacing}"
+                Visibility="Collapsed">
+                <TextBlock x:Uid="AppsSection" Text="Apps" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Padding="20">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Uid="AppsHelp"
+                            Text="Choose the apps this profile appears on. At least one. Power BI is optional."
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Opacity="0.8"
+                            TextWrapping="WrapWholeWords"/>
+                        <StackPanel x:Name="AppChoiceList" x:FieldModifier="public" Spacing="4"/>
+                        <InfoBar
+                            x:Name="AppsIssueInfoBar"
+                            IsOpen="False"
+                            IsClosable="False"
+                            Severity="Error"
+                            Visibility="Collapsed"
+                            AutomationProperties.LiveSetting="Polite"
+                            AutomationProperties.AutomationId="AppsIssueInfoBar"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
             <!-- Launch - Version, Windows network identity, then tray. -->
             <StackPanel Spacing="{StaticResource SectionTitleSpacing}">
                 <TextBlock x:Uid="LaunchSection" Text="Launch" Style="{StaticResource SubtitleTextBlockStyle}"/>
@@ -349,7 +400,11 @@
                     CornerRadius="{StaticResource ControlCornerRadius}"
                     Padding="20">
                     <StackPanel Spacing="0">
-                        <Grid ColumnSpacing="16">
+                        <Grid x:Name="VersionRow" x:FieldModifier="public" ColumnSpacing="16" RowSpacing="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -393,7 +448,7 @@
                                 </StackPanel>
                                 <TextBlock
                                     x:Uid="VersionFieldHelp"
-                                    Text="Power BI this profile launches."
+                                    Text="Choose which version of Power BI Desktop to launch."
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Opacity="0.8"
                                     TextWrapping="WrapWholeWords"/>
@@ -401,9 +456,8 @@
                             <ComboBox
                                 x:Name="VersionComboBox"
                                 x:Uid="VersionCombo"
-                                Grid.Column="2"
-                                MinWidth="280"
-                                MaxWidth="360"
+                                Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                HorizontalAlignment="Stretch"
                                 VerticalAlignment="Center"
                                 DisplayMemberPath="Label"
                                 SelectionChanged="VersionComboBox_SelectionChanged"
@@ -457,7 +511,7 @@
                                             Background="{ThemeResource ControlFillColorTransparentBrush}"
                                             BorderThickness="0"
                                             VerticalAlignment="Center"
-                                            ToolTipService.ToolTip="Used when Power BI connects to Report Server or data sources that use Windows authentication. This does not sign you in to the Power BI service or replace your Entra ID/MFA sign-in."
+                                            ToolTipService.ToolTip="Used only for Windows network access, such as Report Server or on-premises data sources. Companion apps need this identity. This does not sign you in to the Power BI service or replace Entra ID or MFA."
                                             AutomationProperties.Name="About Windows network identity"
                                             AutomationProperties.AutomationId="IdentityHelpButton">
                                             <Border
@@ -477,8 +531,8 @@
                                         </Button>
                                     </StackPanel>
                                     <TextBlock
-                                        x:Uid="IdentityHelp"
-                                        Text="Optional."
+                                        x:Name="IdentityRequirement" x:Uid="IdentityHelp"
+                                        Text="Optional for Power BI. Required for companion apps. Used only for Windows network access, not Power BI service sign-in."
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Opacity="0.8"
                                         TextWrapping="WrapWholeWords"/>
@@ -507,6 +561,14 @@
                                         PlaceholderText="DOMAIN\user or user@domain"
                                         TextChanged="IdentityTextBox_TextChanged"
                                         AutomationProperties.AutomationId="IdentityTextBox"/>
+                                    <InfoBar
+                                        x:Name="IdentityIssueInfoBar"
+                                        IsOpen="False"
+                                        IsClosable="False"
+                                        Severity="Error"
+                                        Visibility="Collapsed"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        AutomationProperties.AutomationId="IdentityIssueInfoBar"/>
                                     <StackPanel
                                         x:Name="PasswordSavedPanel"
                                         Spacing="8"
@@ -514,7 +576,7 @@
                                         <TextBlock x:Uid="PasswordSaved" Text="Password saved" Style="{StaticResource BodyStrongTextBlockStyle}"/>
                                         <TextBlock
                                             x:Uid="PasswordSavedHelp"
-                                            Text="Saved, not verified. Wrong or expired credentials show up when Power BI reaches the server."
+                                            Text="Saved, not verified. Wrong or expired credentials show up when a launch reaches the server."
                                             Style="{StaticResource CaptionTextBlockStyle}"
                                             Opacity="0.8"
                                             TextWrapping="WrapWholeWords"/>
@@ -525,7 +587,7 @@
                                                 Click="ReplacePasswordButton_Click"
                                                 AutomationProperties.AutomationId="ReplacePasswordButton"/>
                                             <Button
-                                                x:Uid="ClearIdentity"
+                                                x:Name="ClearIdentityButton" x:Uid="ClearIdentity"
                                                 Content="Clear"
                                                 Click="ClearIdentityButton_Click"
                                                 AutomationProperties.AutomationId="ClearIdentityButton"/>
@@ -538,6 +600,14 @@
                                         PlaceholderText="Required to save this identity"
                                         PasswordChanged="IdentityFields_Changed"
                                         AutomationProperties.AutomationId="IdentityPasswordBox"/>
+                                    <InfoBar
+                                        x:Name="PasswordIssueInfoBar"
+                                        IsOpen="False"
+                                        IsClosable="False"
+                                        Severity="Error"
+                                        Visibility="Collapsed"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        AutomationProperties.AutomationId="PasswordIssueInfoBar"/>
                                     <TextBlock
                                         x:Name="IdentityPasswordHelp"
                                         x:Uid="PasswordRequiredHelp"
@@ -749,47 +819,50 @@
             Padding="{StaticResource PageCommandFooterPadding}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0">
-            <StackPanel
-                MaxWidth="{StaticResource FormPageMaxWidth}"
-                HorizontalAlignment="Left"
-                Orientation="Horizontal"
-                Spacing="12">
-                <Button
-                    x:Name="SaveButton"
-                    Style="{StaticResource AccentButtonStyle}"
-                    IsEnabled="False"
-                    Click="SaveButton_Click"
-                    AutomationProperties.AutomationId="SaveProfileButton">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE74E;" FontSize="16"/>
-                        <TextBlock x:Uid="SaveChanges" Text="Save changes"/>
-                    </StackPanel>
-                </Button>
-                <Button
-                    x:Name="DiscardButton"
-                    x:Uid="DiscardChanges"
-                    Content="Discard"
-                    Click="DiscardButton_Click"
-                    AutomationProperties.AutomationId="DiscardProfileButton"/>
+            <Grid Padding="{StaticResource PageRightGutter}">
+                <Grid MaxWidth="{StaticResource FormPageMaxWidth}" HorizontalAlignment="Stretch">
                 <StackPanel
-                    x:Name="UnsavedPanel"
+                    HorizontalAlignment="Left"
                     Orientation="Horizontal"
-                    Spacing="8"
-                    VerticalAlignment="Center"
-                    Visibility="Collapsed">
-                    <Ellipse
-                        Width="8"
-                        Height="8"
-                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                        VerticalAlignment="Center"/>
-                    <TextBlock
-                        x:Uid="UnsavedChanges"
-                        Text="Unsaved changes"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        VerticalAlignment="Center"/>
+                    Spacing="8">
+                    <Button
+                        x:Name="SaveButton"
+                        Style="{StaticResource AccentButtonStyle}"
+                        IsEnabled="False"
+                        Click="SaveButton_Click"
+                        AutomationProperties.AutomationId="SaveProfileButton">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE74E;" FontSize="16"/>
+                            <TextBlock x:Uid="SaveChanges" Text="Save changes"/>
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        x:Name="DiscardButton"
+                        x:Uid="DiscardChanges"
+                        Content="Discard"
+                        Click="DiscardButton_Click"
+                        AutomationProperties.AutomationId="DiscardProfileButton"/>
+                    <StackPanel
+                        x:Name="UnsavedPanel"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed">
+                        <Ellipse
+                            Width="8"
+                            Height="8"
+                            Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                            VerticalAlignment="Center"/>
+                        <TextBlock
+                            x:Uid="UnsavedChanges"
+                            Text="Unsaved changes"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
+                </Grid>
+            </Grid>
         </Border>
     </Grid>
 </Page>

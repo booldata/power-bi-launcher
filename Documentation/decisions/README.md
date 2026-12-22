@@ -12,4 +12,5 @@ Product vocabulary is in [`glossary.md`](../glossary.md). File tree and seams ar
 | [`edit-profile.md`](edit-profile.md) | Draft until Save, page layout, staged Avatar files, unsaved-changes handling |
 | [`tray.md`](tray.md) | Win32 tray icon, menu, dark theme |
 | [`versions-and-network-identity.md`](versions-and-network-identity.md) | Version registry, Scan, launch rules, Microsoft Store Desktop, Credential Manager |
+| [`companion-apps.md`](companion-apps.md) | Companion apps, Show companion apps, companion launch |
 | [`trunk-based-releases.md`](trunk-based-releases.md) | Branching, tags, release channels |

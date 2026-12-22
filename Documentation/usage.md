@@ -50,12 +50,13 @@ Nothing is sent anywhere. The only network request the launcher makes is to the 
 
 ## First run
 
-Until settings have been saved once, the app opens **Welcome - configure settings**.
+Until settings have been saved once, the app opens **Welcome to Power BI Launcher**. A short checklist tracks finding Power BI Desktop, choosing a default version, and confirming the folder to store profiles.
 
 1. **Scan** finds installed Power BI Desktop products (downloaded installer and Report Server). Tick the **Versions** to register, then confirm. **Browse** registers one `PBIDesktop.exe` immediately. A Microsoft Store install still appears in the scan results, greyed out and marked *Not supported*, with a warning; it cannot be ticked or browsed to (see [Microsoft Store version](#microsoft-store-version)).
-2. Choose exactly one **Default Version**. Setup cannot finish without it.
+2. Choose exactly one **Default Version**. When Scan or Browse registers only one Version, that Version becomes the default. When several Versions are registered, choose **Set as default** on one of them. Later, change it from **More**. Setup cannot finish without a default.
 3. Review **Folder to store profiles** (default: `%LOCALAPPDATA%\Power BI Launcher\Profiles`). Save creates that folder when it is missing.
-4. Click **Save settings**. The **Power BI** board opens so you can add Profiles. **Cancel** stays hidden until setup is complete.
+4. Optional: open **Optional settings** for companion apps, minimize and close behavior, and About.
+5. Click **Finish setup**. The **Power BI** board opens so you can add Profiles. **Cancel** stays hidden until setup is complete.
 
 ## Profiles
 
@@ -69,6 +70,17 @@ The **Power BI** board is a grid of Profile cards. Click a card to launch Power 
 Keyboard, when Edit Profile, a dialog, or a menu is not open: Ctrl+N adds a Profile, Ctrl+, opens Settings, Enter or Space launches the focused card, F2 opens Edit Profile, and Delete asks to delete it.
 
 Windows network identity is only for Windows-authenticated Report Servers or data sources. It does not sign in to the Power BI service, and it does not replace Entra ID or MFA.
+
+## Launch Visual Studio, VS Code or another app
+
+1. In **Settings**, turn on **Show companion apps**. The first time, choose **Search and add** to look for SSMS, Visual Studio, VS Code and Tabular Editor 2, or **Not now** to skip. Use **Search common apps** to repeat the search at any time.
+2. Review the list and choose **Save changes**. The search skips executables already listed and keeps your names and order. For anything missing, choose **Add app** to search Start menu programs, browse to an executable or enter its full path.
+3. Open the new tab. Choose **Add existing profile** to reuse a Profile or **Add profile** to create one just for this app. A Windows network identity and password are required. The same identity applies to every app on that Profile.
+4. Click the card to start the program. A tray Profile with several apps offers a submenu.
+
+Companion apps use your usual Windows folders. The launcher passes no arguments. If a program reuses an existing process, close that program before switching identities. The identity applies to Windows network access only.
+
+**Remove from** keeps the Profile on its other apps. **Delete** removes it everywhere. Turning off **Show companion apps** hides the tabs but keeps assignments. Companion-only Profiles marked for the tray remain available there.
 
 ## System tray
 

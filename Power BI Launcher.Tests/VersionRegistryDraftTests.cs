@@ -186,6 +186,67 @@ public class VersionRegistryDraftTests : IDisposable
     }
 
     [Fact]
+    public void Confirm_scan_of_one_version_makes_it_the_default()
+    {
+        var inspector = new StubExecutableInspector();
+        inspector.Pass(DesktopPath);
+        var discovery = new StubPbiDiscovery();
+        discovery.Candidates.Add(new PbiDiscoveryCandidate { Path = DesktopPath, DisplayHint = "May 2026" });
+        (_, VersionRegistryDraft draft) = OpenDraft(inspector, discovery);
+
+        draft.BeginScan();
+        draft.ConfirmScan(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { DesktopPath });
+
+        Assert.Single(draft.Versions);
+        Assert.Equal(draft.Versions[0].Id, draft.DefaultVersionId);
+        Assert.False(draft.NeedsDefaultVersion);
+    }
+
+    [Fact]
+    public void Confirm_scan_of_several_versions_leaves_default_unset_until_chosen()
+    {
+        var inspector = new StubExecutableInspector();
+        inspector.Pass(DesktopPath);
+        inspector.PassReportServer(ReportServerPath);
+        var discovery = new StubPbiDiscovery();
+        discovery.Candidates.Add(new PbiDiscoveryCandidate { Path = DesktopPath, DisplayHint = "May 2026" });
+        discovery.Candidates.Add(new PbiDiscoveryCandidate { Path = ReportServerPath, DisplayHint = "September 2025" });
+        (_, VersionRegistryDraft draft) = OpenDraft(inspector, discovery);
+
+        draft.BeginScan();
+        draft.ConfirmScan(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { DesktopPath, ReportServerPath });
+
+        Assert.Equal(2, draft.Versions.Count);
+        Assert.Null(draft.DefaultVersionId);
+        Assert.True(draft.NeedsDefaultVersion);
+
+        Guid chosen = draft.Versions[1].Id;
+        Assert.True(draft.TrySetDefault(chosen, out _));
+        Assert.Equal(chosen, draft.DefaultVersionId);
+    }
+
+    [Fact]
+    public void Remove_of_the_default_leaves_default_unset_when_several_versions_remain()
+    {
+        var inspector = new StubExecutableInspector();
+        inspector.Pass(DesktopPath);
+        inspector.Pass(BrowsePath);
+        inspector.PassReportServer(ReportServerPath);
+        (_, VersionRegistryDraft draft) = OpenDraft(inspector);
+        Assert.True(draft.TryRegister(DesktopPath, out _));
+        Assert.True(draft.TryRegister(BrowsePath, out _));
+        Assert.True(draft.TryRegister(ReportServerPath, out _));
+        Guid first = draft.Versions[0].Id;
+        Assert.Equal(first, draft.DefaultVersionId);
+
+        Assert.True(draft.TryRemove(first, out _));
+
+        Assert.Equal(2, draft.Versions.Count);
+        Assert.Null(draft.DefaultVersionId);
+        Assert.True(draft.NeedsDefaultVersion);
+    }
+
+    [Fact]
     public void Confirm_scan_registers_selected_paths_and_removes_deselected_discoveries()
     {
         var inspector = new StubExecutableInspector();

@@ -70,6 +70,116 @@ public class ProfileLifecycleIdentityTests : IDisposable
     }
 
     [Fact]
+    public void Companion_requires_credentials_and_inherits_normal_environment()
+    {
+        var store = new MemoryCredentialStore();
+        var starter = new RecordingProcessStarter();
+        var lifecycle = Ready(store, starter);
+        var app = new CompanionApp(Guid.NewGuid(), "Editor", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
+        lifecycle.Settings.CompanionApps.Add(app);
+        var profile = AddProfile(lifecycle);
+        profile.SetMembership(app.Id, true);
+        profile.OnPowerBi = false;
+        Assert.Equal(IdentityPersistErrorKind.IdentityEmpty,
+            lifecycle.TrySaveProfile(profile, false, false, null, null).IdentityError);
+        Assert.Equal(ProfileLaunchErrorKind.PasswordUnavailable, lifecycle.TryLaunch(profile, app.Id).ErrorKind);
+        profile.WindowsNetworkIdentity = @"DOMAIN\user";
+        Assert.Equal(ProfileLaunchErrorKind.PasswordUnavailable, lifecycle.TryLaunch(profile, app.Id).ErrorKind);
+        Assert.Equal(0, starter.StartCount);
+        store.Passwords[profile.Id] = "test";
+        Assert.True(lifecycle.TryLaunch(profile, app.Id).Succeeded);
+        var start = starter.Last!;
+        Assert.Equal(app.Path, start.FileName);
+        Assert.Empty(start.Arguments);
+        Assert.Equal("DOMAIN", start.Domain);
+        Assert.Equal("user", start.UserName);
+        Assert.True(start.UseCredentialsForNetworkingOnly);
+        foreach (var key in new[] { "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TMP", "TEMP" })
+            Assert.Equal(Environment.GetEnvironmentVariable(key), start.EnvironmentVariables[key]);
+        store.Unreadable.Add(profile.Id);
+        Assert.False(lifecycle.TryLaunch(profile, app.Id).Succeeded);
+        Assert.Equal(1, starter.StartCount);
+    }
+
+    [Fact]
+    public void Membership_survives_reload_and_controls_tray_order()
+    {
+        var store = new MemoryCredentialStore();
+        var lifecycle = Ready(store);
+        var app = new CompanionApp(Guid.NewGuid(), "Editor", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
+        lifecycle.Settings.CompanionApps.Add(app);
+        lifecycle.Settings.ShowCompanionApps = true;
+        var profile = AddProfile(lifecycle);
+        profile.SetMembership(app.Id, true);
+        Assert.Null(lifecycle.TrySaveProfile(profile, false, true, @"DOMAIN\user", "test").IdentityError);
+        lifecycle.SaveSettings();
+        lifecycle.Load();
+        var saved = Assert.Single(lifecycle.Profiles);
+        Assert.True(saved.Includes(app.Id));
+        TrayMenuEntry First() => TrayMenuComposition.Compose(lifecycle.Profiles, true, true, lifecycle.Settings)[0];
+        Assert.Equal(new Guid?[] { null, app.Id }, First().Children.Select(c => c.AppId));
+        lifecycle.Settings.ShowCompanionApps = false;
+        Assert.Empty(First().Children);
+        Assert.Null(First().AppId);
+        saved.OnPowerBi = false;
+        Assert.Equal(app.Id, First().AppId);
+    }
+
+    [Fact]
+    public void Companion_registration_rejects_duplicate_and_invalid_executables()
+    {
+        var app = new CompanionApp(Guid.NewGuid(), "Editor", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
+        Assert.Null(app.Validate(new[] { app }));
+        var duplicate = app with { Id = Guid.NewGuid() };
+        Assert.Equal(CompanionAppValidationKind.PathDuplicate, (duplicate with { Name = "Another" }).Validate(new[] { app }));
+        Assert.Equal(CompanionAppValidationKind.NameReserved, (duplicate with { Name = "settings" }).Validate(Array.Empty<CompanionApp>()));
+        var invalid = Path.Combine(_baseDir, "invalid.exe");
+        File.WriteAllText(invalid, "plain text");
+        Assert.False(CompanionApp.IsExecutable(invalid));
+        Assert.False(CompanionApp.IsExecutable("relative.exe"));
+    }
+
+    [Fact]
+    public void Removed_app_is_pruned_and_legacy_profiles_default_to_power_bi()
+    {
+        var store = new MemoryCredentialStore();
+        var lifecycle = Ready(store);
+        var app = new CompanionApp(Guid.NewGuid(), "Editor", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
+        lifecycle.Settings.CompanionApps.Add(app);
+        var profile = AddProfile(lifecycle);
+        profile.SetMembership(app.Id, true);
+        lifecycle.SaveSettings();
+        var draft = new VersionRegistryDraft(lifecycle);
+        draft.Reset();
+        profile.OnPowerBi = false;
+        var blocked = Assert.Single(draft.Commit(_profilesRoot, MinimizeButtonBehavior.Minimize, CloseButtonBehavior.Close, [], true));
+        Assert.Equal(SettingsIssueKind.ProfileWithoutApp, blocked.Kind);
+        Assert.True(profile.Includes(app.Id));
+        profile.OnPowerBi = true;
+        Assert.Empty(draft.Commit(_profilesRoot, MinimizeButtonBehavior.Minimize, CloseButtonBehavior.Close, [], true));
+        Assert.Empty(profile.CompanionAppIds);
+        Assert.True(lifecycle.Settings.HasEnabledCompanionApps);
+        Assert.Empty(draft.Commit(_profilesRoot, MinimizeButtonBehavior.Minimize, CloseButtonBehavior.Close, [], false));
+        lifecycle.Load();
+        Assert.True(lifecycle.Settings.HasEnabledCompanionApps);
+        Assert.False(lifecycle.Settings.ShowCompanionApps);
+        Assert.Empty(Assert.Single(lifecycle.Profiles).CompanionAppIds);
+        var legacy = System.Text.Json.JsonSerializer.Deserialize<Profile>("{}")!;
+        Assert.True(legacy.OnPowerBi);
+        Assert.Empty(legacy.CompanionAppIds);
+    }
+
+    [Fact]
+    public void Visible_move_preserves_other_board_slots()
+    {
+        var first = new Profile { Order = 1 };
+        var last = new Profile { Order = 4 };
+        Assert.True(LaunchOrder.TryMoveVisible([first, last], last.Id, 0));
+        Assert.Equal(4, first.Order);
+        Assert.Equal(1, last.Order);
+    }
+
+    [Fact]
     public void Current_user_launch_has_no_alternate_credentials_and_keeps_isolation()
     {
         var store = new MemoryCredentialStore();

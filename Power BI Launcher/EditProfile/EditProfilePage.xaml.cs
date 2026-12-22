@@ -23,6 +23,7 @@ public sealed partial class EditProfilePage : Page
     private bool _passwordSaved;
     private bool _replacingPassword;
     private bool _clearedIdentity;
+    private bool _passwordUnavailable;
 
     public EditProfilePage()
     {
@@ -30,6 +31,7 @@ public sealed partial class EditProfilePage : Page
         // Match TitleTextBlockStyle on NameDisplay (avoid raw FontSize on the TextBox).
         NameEditBox.FontSize = NameDisplay.FontSize;
         NameEditBox.FontWeight = NameDisplay.FontWeight;
+        NamePlaceholder.Text = NameEditBox.PlaceholderText;
         UpdateNoAccentVisual();
     }
 
@@ -66,11 +68,29 @@ public sealed partial class EditProfilePage : Page
             ? option.VersionId
             : null;
 
+    public void RequireIdentity(bool required)
+    {
+        if (!required && !IdentityToggle.IsEnabled && string.IsNullOrWhiteSpace(IdentityText) &&
+            IdentityPassword.Length == 0 && !_passwordSaved)
+            IdentityToggle.IsOn = false;
+        IdentityToggle.IsEnabled = !required;
+        ClearIdentityButton.IsEnabled = !required;
+        IdentityRequirement.Text = AppChrome.Get(
+            required ? "EditProfile_IdentityRequired" : "EditProfile_IdentityOptional");
+        if (required) IdentityToggle.IsOn = true;
+    }
+
     public bool IdentityEnabled => IdentityToggle.IsOn;
 
     public string IdentityText => IdentityTextBox.Text ?? "";
 
     public string IdentityPassword => IdentityPasswordBox.Password ?? "";
+
+    public bool PasswordSaved => _passwordSaved;
+
+    public bool ReplacingPassword => _replacingPassword;
+
+    public bool PasswordUnavailable => _passwordUnavailable;
 
     public bool PendingPasswordAction =>
         _clearedIdentity
@@ -86,7 +106,7 @@ public sealed partial class EditProfilePage : Page
     public void SetProfileName(string name)
     {
         EndNameEdit(commit: false);
-        NameDisplay.Text = name ?? "";
+        ShowName(name ?? "");
         NameEditBox.Text = NameDisplay.Text;
     }
 
@@ -150,6 +170,7 @@ public sealed partial class EditProfilePage : Page
             _passwordSaved = passwordSaved;
             _replacingPassword = false;
             _clearedIdentity = false;
+            _passwordUnavailable = passwordUnavailable;
             RefreshIdentityChrome(passwordUnavailable);
         }
         finally
@@ -180,15 +201,62 @@ public sealed partial class EditProfilePage : Page
         UnsavedPanel.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    public void SetDraftMode(bool isDraft) =>
+    public void SetDraftMode(bool isDraft)
+    {
         DraftExtrasPanel.Visibility = isDraft ? Visibility.Collapsed : Visibility.Visible;
+        EditProfileTitle.Visibility = isDraft ? Visibility.Collapsed : Visibility.Visible;
+        AddProfileTitle.Visibility = isDraft ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-    public void SetNameIssue(string? message)
+    public void SetNameIssue(string? message) =>
+        SetIssue(ProfileNameIssueInfoBar, message);
+
+    public void SetAppsIssue(string? message) =>
+        SetIssue(AppsIssueInfoBar, message);
+
+    public void SetIdentityIssue(string? message) =>
+        SetIssue(IdentityIssueInfoBar, message);
+
+    public void SetPasswordIssue(string? message) =>
+        SetIssue(PasswordIssueInfoBar, message);
+
+    public void FocusFirstIssue()
+    {
+        if (ProfileNameIssueInfoBar.IsOpen)
+        {
+            StartNameEdit();
+            return;
+        }
+
+        if (AppsIssueInfoBar.IsOpen && AppChoiceList.Children.Count > 0)
+        {
+            AppChoiceList.Children[0].StartBringIntoView();
+            if (AppChoiceList.Children[0] is Control firstApp)
+            {
+                firstApp.Focus(FocusState.Programmatic);
+            }
+
+            return;
+        }
+
+        if (IdentityIssueInfoBar.IsOpen)
+        {
+            IdentityTextBox.Focus(FocusState.Programmatic);
+            return;
+        }
+
+        if (PasswordIssueInfoBar.IsOpen)
+        {
+            IdentityPasswordBox.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private static void SetIssue(InfoBar bar, string? message)
     {
         bool invalid = !string.IsNullOrEmpty(message);
-        ProfileNameIssueInfoBar.Message = message ?? "";
-        ProfileNameIssueInfoBar.IsOpen = invalid;
-        ProfileNameIssueInfoBar.Visibility = invalid ? Visibility.Visible : Visibility.Collapsed;
+        bar.Message = message ?? "";
+        bar.IsOpen = invalid;
+        bar.Visibility = invalid ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Switch the name field into edit mode and focus it.</summary>
@@ -212,6 +280,12 @@ public sealed partial class EditProfilePage : Page
 
     private void CancelNameButton_Click(object sender, RoutedEventArgs e) =>
         EndNameEdit(commit: false);
+
+    private void ShowName(string name)
+    {
+        NameDisplay.Text = name;
+        NamePlaceholder.Visibility = string.IsNullOrEmpty(name) ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void BeginNameEdit()
     {
@@ -241,15 +315,16 @@ public sealed partial class EditProfilePage : Page
         _editingName = false;
         if (commit)
         {
-            NameDisplay.Text = NameEditBox.Text;
-            ProfileNameChanged?.Invoke(this, EventArgs.Empty);
-            EditStateChanged?.Invoke(this, EventArgs.Empty);
+            ShowName(NameEditBox.Text);
         }
         else
         {
             NameEditBox.Text = _nameEditBaseline;
-            NameDisplay.Text = _nameEditBaseline;
+            ShowName(_nameEditBaseline);
         }
+
+        ProfileNameChanged?.Invoke(this, EventArgs.Empty);
+        EditStateChanged?.Invoke(this, EventArgs.Empty);
 
         NameEditBox.Visibility = Visibility.Collapsed;
         NameEditActions.Visibility = Visibility.Collapsed;
@@ -261,6 +336,7 @@ public sealed partial class EditProfilePage : Page
     {
         if (_editingName)
         {
+            ProfileNameChanged?.Invoke(this, EventArgs.Empty);
             EditStateChanged?.Invoke(this, EventArgs.Empty);
         }
     }

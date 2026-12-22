@@ -44,6 +44,7 @@ public sealed class VersionRegistryDraft
 
     public bool TryRegister(string path, out VersionRegistryErrorKind? errorKind)
     {
+        Guid? previousDefaultId = _draftDefaultVersionId;
         Guid? defaultVersionId = _draftDefaultVersionId;
         if (!_lifecycle.TryRegisterVersion(_draftVersions, ref defaultVersionId, path, out errorKind))
         {
@@ -51,6 +52,7 @@ public sealed class VersionRegistryDraft
         }
 
         _draftDefaultVersionId = defaultVersionId;
+        ApplyUnambiguousDefault(previousDefaultId);
         _renamingVersionId = null;
         return true;
     }
@@ -65,9 +67,11 @@ public sealed class VersionRegistryDraft
     public void ConfirmScan(IReadOnlySet<string> selectedPaths)
     {
         ArgumentNullException.ThrowIfNull(selectedPaths);
+        Guid? previousDefaultId = _draftDefaultVersionId;
         Guid? defaultVersionId = _draftDefaultVersionId;
         _lifecycle.ConfirmScan(_scanFound, selectedPaths, _draftVersions, ref defaultVersionId);
         _draftDefaultVersionId = defaultVersionId;
+        ApplyUnambiguousDefault(previousDefaultId);
         _renamingVersionId = null;
         ClearStaging();
     }
@@ -113,11 +117,13 @@ public sealed class VersionRegistryDraft
                 version,
                 isDefault: version.Id == _draftDefaultVersionId,
                 isRenaming: version.Id == _renamingVersionId,
-                versionCount: _draftVersions.Count))
+                versionCount: _draftVersions.Count,
+                defaultMissing: _draftVersions.All(v => v.Id != _draftDefaultVersionId)))
             .ToList();
 
     public bool TryRemove(Guid id, out VersionRegistryErrorKind? errorKind)
     {
+        Guid? previousDefaultId = _draftDefaultVersionId;
         Guid? defaultVersionId = _draftDefaultVersionId;
         if (!ProfileLifecycle.TryRemoveVersion(_draftVersions, ref defaultVersionId, id, out errorKind))
         {
@@ -125,6 +131,7 @@ public sealed class VersionRegistryDraft
         }
 
         _draftDefaultVersionId = defaultVersionId;
+        ApplyUnambiguousDefault(previousDefaultId == id ? null : previousDefaultId);
         if (_renamingVersionId == id)
         {
             _renamingVersionId = null;
@@ -133,11 +140,29 @@ public sealed class VersionRegistryDraft
         return true;
     }
 
+    private void ApplyUnambiguousDefault(Guid? previousDefaultId) =>
+        _draftDefaultVersionId = SettingsSetupState.UnambiguousDefault(_draftVersions, previousDefaultId);
+
+    public SettingsIssue? CheckMemberships(IEnumerable<CompanionApp> apps)
+    {
+        var ids = apps.Select(app => app.Id).ToHashSet();
+        var blocked = _lifecycle.Profiles.Where(p => !p.OnPowerBi && !p.CompanionAppIds.Any(ids.Contains))
+            .Select(p => p.Name).ToList();
+        return blocked.Count == 0 ? null : new SettingsIssue
+        {
+            Kind = SettingsIssueKind.ProfileWithoutApp,
+            OsDetail = string.Join(", ", blocked)
+        };
+    }
+
     public IReadOnlyList<SettingsIssue> Commit(
         string profilesFolder,
         MinimizeButtonBehavior minimizeBehavior,
-        CloseButtonBehavior closeBehavior)
+        CloseButtonBehavior closeBehavior, List<CompanionApp>? apps = null, bool showApps = false)
     {
+        if (apps != null && CheckMemberships(apps) is SettingsIssue issue)
+            return new[] { issue };
+
         IReadOnlyList<SettingsIssue> errors = _lifecycle.CollectSettingsSaveErrors(
             profilesFolder,
             _draftVersions,
@@ -159,6 +184,15 @@ public sealed class VersionRegistryDraft
         MinimizeButtonBehavior previousMinimize = settings.MinimizeBehavior;
         CloseButtonBehavior previousClose = settings.CloseBehavior;
 
+        var previousApps = settings.CompanionApps;
+        bool previouslyEnabled = settings.HasEnabledCompanionApps;
+        bool previousShowApps = settings.ShowCompanionApps;
+        if (apps != null)
+        {
+            settings.CompanionApps = new(apps);
+            settings.HasEnabledCompanionApps |= showApps || previousShowApps || previousApps.Count > 0;
+            settings.ShowCompanionApps = showApps;
+        }
         settings.UserProfilePath = profilesFolder;
         settings.Versions = CloneVersions(_draftVersions);
         settings.DefaultVersionId = _draftDefaultVersionId;
@@ -166,6 +200,9 @@ public sealed class VersionRegistryDraft
         settings.CloseBehavior = closeBehavior;
         if (!_lifecycle.TrySaveSettings(out string? osDetail))
         {
+            settings.CompanionApps = previousApps;
+            settings.HasEnabledCompanionApps = previouslyEnabled;
+            settings.ShowCompanionApps = previousShowApps;
             settings.UserProfilePath = previousFolder;
             settings.Versions = previousVersions;
             settings.DefaultVersionId = previousDefaultVersionId;
@@ -174,6 +211,14 @@ public sealed class VersionRegistryDraft
             return new[] { new SettingsIssue { Kind = SettingsIssueKind.SaveFailed, OsDetail = osDetail } };
         }
 
+        // Settings are authoritative. Load also prunes removed IDs after an interrupted save.
+        var removed = previousApps.Select(a => a.Id).Except(settings.CompanionApps.Select(a => a.Id)).ToHashSet();
+        if (removed.Count > 0)
+        {
+            foreach (var profile in _lifecycle.Profiles)
+                profile.CompanionAppIds.RemoveAll(removed.Contains);
+            _lifecycle.TrySaveProfiles(out _);
+        }
         return Array.Empty<SettingsIssue>();
     }
 

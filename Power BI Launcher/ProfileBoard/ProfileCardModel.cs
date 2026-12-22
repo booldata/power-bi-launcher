@@ -73,4 +73,7 @@ public sealed class ProfileCardModel
     public Grid? ProductIconHost { get; set; }
 
     public FontIcon? IdentityIcon { get; set; }
+
+    /// <summary>Caption row of a companion card, shown only while launching.</summary>
+    public FrameworkElement? LaunchOnlyRow { get; set; }
 }

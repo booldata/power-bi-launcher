@@ -67,7 +67,21 @@ public class SettingsDirtyStateTests
             currentMinimize: MinimizeButtonBehavior.Minimize,
             currentClose: CloseButtonBehavior.Close);
 
-        Assert.True(SettingsDirtyState.CanEnableFooterSave(dirty, hasCompletedSetup: false, pathIssue: null));
+        Assert.True(SettingsDirtyState.CanEnableFooterSave(
+            dirty,
+            hasCompletedSetup: false,
+            pathIssue: null,
+            needsDefaultVersion: false));
+    }
+
+    [Fact]
+    public void FooterSave_disabled_during_onboarding_when_default_version_is_missing()
+    {
+        Assert.False(SettingsDirtyState.CanEnableFooterSave(
+            dirty: false,
+            hasCompletedSetup: false,
+            pathIssue: null,
+            needsDefaultVersion: true));
     }
 
     [Fact]

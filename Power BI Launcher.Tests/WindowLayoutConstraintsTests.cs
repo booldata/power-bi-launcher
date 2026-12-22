@@ -57,8 +57,31 @@ public class WindowLayoutConstraintsTests
     public void CardMinWidth_is_240_on_the_4_epx_grid()
     {
         Assert.Equal(240, ProfileBoardLayout.CardMinWidth);
+        Assert.Equal(340, ProfileBoardLayout.CardMaxWidth);
         Assert.Equal(16, ProfileBoardLayout.CardGap);
         Assert.Equal(5, ProfileBoardLayout.MaxColumns);
+        Assert.Equal(1764, ProfileBoardLayout.MaxContentWidth);
+        Assert.Equal(ProfileBoardLayout.MaxContentWidth, WindowLayoutConstraints.BoardMaxContentWidth);
+    }
+
+    [Fact]
+    public void Board_layout_width_caps_at_five_max_width_cards()
+    {
+        Assert.Equal(
+            495,
+            WindowLayoutConstraints.BoardLayoutWidth(
+                WindowLayoutConstraints.MinWidth - WindowLayoutConstraints.BodyPaddingLeft));
+        Assert.Equal(1764, WindowLayoutConstraints.BoardLayoutWidth(4000));
+        Assert.Equal(495, ProfileBoardLayout.CardWidth(1, 495));
+        Assert.Equal(340, ProfileBoardLayout.GridWidth(1, 1764));
+        Assert.Equal(696, ProfileBoardLayout.GridWidth(2, 1764));
+        Assert.Equal(1764, ProfileBoardLayout.GridWidth(5, 1764));
+        Assert.Equal(696, ProfileBoardLayout.StageWidth(1, 1764));
+        Assert.Equal(1052, ProfileBoardLayout.StageWidth(3, 1764));
+        Assert.Equal(495, ProfileBoardLayout.StageWidth(1, 495));
+        Assert.Equal(495, ProfileBoardLayout.GridWidth(3, 495));
+        Assert.Equal(2, ProfileBoardLayout.ColumnCount(2, 751));
+        Assert.Equal(5, ProfileBoardLayout.ColumnCount(8, 1764));
     }
 
     [Fact]

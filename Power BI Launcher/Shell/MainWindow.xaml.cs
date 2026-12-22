@@ -69,6 +69,7 @@ namespace PowerBILauncher
             _lifecycle = new ProfileLifecycle(AppContext.BaseDirectory);
             _boardHost = new ProfileBoardHost(_lifecycle, new ProfileBoardShell
             {
+                RemoveMembership = RemoveMembership,
                 SaveProfiles = SaveProfilesOrReport,
                 OpenEditProfile = OpenEditProfile,
                 LaunchProfile = LaunchFromBoard,
@@ -99,7 +100,7 @@ namespace PowerBILauncher
                 PickProfilesFolderAsync = PickProfilesFolderAsync,
                 OpenProfilesFolder = OpenFolderInExplorer
             });
-            _settingsSession.SettingsSaved += (_, _) => ApplyUiMode(UiMode.Profiles);
+            _settingsSession.SettingsSaved += (_, _) => { RebuildTabs(); ApplyUiMode(UiMode.Profiles); };
             _settingsSession.SettingsCancelled += (_, _) => ApplyUiMode(UiMode.Profiles);
             ConfigureAboutSection();
             _settingsSession.Attach(SettingsPanel);
@@ -114,6 +115,7 @@ namespace PowerBILauncher
             _appWindow = GetAppWindow();
             ApplyInitialWindowSize();
             ApplyWindowMinimumSize();
+            RootGrid.Loaded += KeepMinimumSizeOnDpiChange;
             ApplyAppIcon();
             _appWindow.Closing += AppWindow_Closing;
             _appWindow.Changed += AppWindow_Changed;
@@ -128,6 +130,7 @@ namespace PowerBILauncher
                 ShowUnreadableConfigOnceLoaded(unreadable);
             }
 
+            RebuildTabs();
             _settingsSession.Reset(!_lifecycle.Settings.HasCompletedSetup);
             _boardHost.RefreshCards();
             SetupTrayIcon();
@@ -138,7 +141,6 @@ namespace PowerBILauncher
             if (!_lifecycle.Settings.HasCompletedSetup)
             {
                 ApplyUiMode(UiMode.Onboarding);
-                ShowMessage(AppChrome.Get("Toast_ReviewSettings"), 45000);
             }
             else
             {
@@ -339,8 +341,21 @@ namespace PowerBILauncher
                 return;
             }
 
-            presenter.PreferredMinimumWidth = (int)Math.Ceiling(WindowLayoutConstraints.MinWidth);
-            presenter.PreferredMinimumHeight = (int)Math.Ceiling(WindowLayoutConstraints.MinHeight);
+            // Presenter minimums are physical pixels; the layout constants are DIP.
+            double scale = GetWindowDpiScale();
+            int width = (int)Math.Ceiling(WindowLayoutConstraints.MinWidth * scale);
+            int height = (int)Math.Ceiling(WindowLayoutConstraints.MinHeight * scale);
+            if (presenter.PreferredMinimumWidth != width || presenter.PreferredMinimumHeight != height)
+            {
+                presenter.PreferredMinimumWidth = width;
+                presenter.PreferredMinimumHeight = height;
+            }
+        }
+
+        private void KeepMinimumSizeOnDpiChange(object sender, RoutedEventArgs e)
+        {
+            RootGrid.Loaded -= KeepMinimumSizeOnDpiChange;
+            RootGrid.XamlRoot.Changed += (_, _) => ApplyWindowMinimumSize();
         }
 
         private void EnsureProfileBoardPage()
@@ -438,6 +453,7 @@ namespace PowerBILauncher
             ProfilesPageTitle.Visibility = onProfiles && !editing ? Visibility.Visible : Visibility.Collapsed;
             UpdateBoardCommanding(onProfilesBoard: onProfiles && !editing);
             UpdateTitleBarChromeLayout();
+            SyncContentColumnChrome();
         }
 
         private void ShellTopChrome_SizeChanged(object sender, SizeChangedEventArgs e) =>
@@ -541,16 +557,53 @@ namespace PowerBILauncher
             }
             else if (mode == UiMode.Profiles)
             {
+                ProfilesPageTitle.Text = _boardHost.App?.Name ?? AppChrome.Get("Board_PowerBi");
+                ToolTipService.SetToolTip(ProfilesPageTitle, ProfilesPageTitle.Text);
+                _boardHost.RefreshCards();
                 EnsureProfileBoardPage();
                 if (!_editSession.IsEditing && ProfilesFrame.Content is not ProfileBoardPage)
                 {
                     ProfilesFrame.Navigate(typeof(ProfileBoardPage));
                 }
 
-                SelectNavTag("profiles");
+                SelectNavTag(_boardHost.App?.Id.ToString() ?? "profiles");
             }
 
             SyncEditChrome();
+            SyncContentColumnChrome();
+        }
+
+        /// <summary>
+        /// Keep status, update notice, and board header on the same centered column as the current page.
+        /// </summary>
+        private void SyncContentColumnChrome()
+        {
+            bool formColumn = SettingsPanel.Visibility == Visibility.Visible || _editSession.IsEditing;
+            double maxWidth = formColumn
+                ? WindowLayoutConstraints.FormPageMaxWidth
+                : WindowLayoutConstraints.BoardMaxContentWidth;
+            MessageTextBlock.MaxWidth = maxWidth;
+            UpdateAvailableInfoBar.MaxWidth = maxWidth;
+            BoardHeaderHost.Visibility = _editSession.IsEditing ? Visibility.Collapsed : Visibility.Visible;
+            UpdateHeaderWidth();
+        }
+
+        private void BoardHeaderHost_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderWidth();
+
+        /// <summary>
+        /// Line the title and actions up with the card grid's outer edges. The header never drops
+        /// below two cards wide, so its actions keep their room when the board is nearly empty.
+        /// </summary>
+        private void UpdateHeaderWidth()
+        {
+            double available = WindowLayoutConstraints.BoardLayoutWidth(BoardHeaderHost.ActualWidth);
+            if (available <= 0)
+            {
+                return;
+            }
+
+            int count = _lifecycle.Profiles.Count(p => p.Includes(_boardHost.App?.Id));
+            ProfilesHeaderContent.Width = ProfileBoardLayout.StageWidth(count, available);
         }
 
         /// <summary>
@@ -563,6 +616,7 @@ namespace PowerBILauncher
             if (!onProfilesBoard)
             {
                 AnnounceReorderMode(false);
+                ExistingButton.Visibility = Visibility.Collapsed;
                 AddProfileButton.Visibility = Visibility.Collapsed;
                 ReorderModeBanner.Visibility = Visibility.Collapsed;
                 BoardEditToggleButton.Visibility = Visibility.Collapsed;
@@ -571,6 +625,8 @@ namespace PowerBILauncher
             }
 
             bool reorderMode = _boardHost.BoardEditMode;
+            UpdateExistingProfiles(reorderMode);
+            UpdateHeaderWidth();
             AddProfileButton.Visibility = reorderMode ? Visibility.Collapsed : Visibility.Visible;
             if (reorderMode)
             {
@@ -782,14 +838,14 @@ namespace PowerBILauncher
                     bool left = await _editSession.TryDiscardAsync(navigateToBoard: true);
                     if (!left)
                     {
-                        SelectNavTag("profiles");
+                        SelectNavTag(_boardHost.App?.Id.ToString() ?? "profiles");
                         return;
                     }
                 }
 
                 OpenSettings();
             }
-            else if (tag == "profiles")
+            else if (tag == "profiles" || Guid.TryParse(tag, out _))
             {
                 if (!_lifecycle.Settings.HasCompletedSetup)
                 {
@@ -798,8 +854,91 @@ namespace PowerBILauncher
                     return;
                 }
 
+                _boardHost.SetBoardEditMode(false, refreshCards: false);
+                _boardHost.App = _lifecycle.Settings.CompanionApps.FirstOrDefault(a => a.Id.ToString() == tag);
                 ApplyUiMode(UiMode.Profiles);
             }
+        }
+
+        private void RebuildTabs()
+        {
+            var settings = _lifecycle.Settings;
+            _boardHost.App = settings.ShowCompanionApps
+                ? settings.CompanionApps.FirstOrDefault(a => a.Id == _boardHost.App?.Id) : null;
+            while (ShellNav.MenuItems.Count > 2) ShellNav.MenuItems.RemoveAt(1);
+            if (!settings.ShowCompanionApps) return;
+            foreach (var app in settings.CompanionApps)
+            {
+                ShellNav.MenuItems.Insert(ShellNav.MenuItems.Count - 1, CreateCompanionNavItem(app));
+            }
+        }
+
+        private static NavigationViewItem CreateCompanionNavItem(CompanionApp app)
+        {
+            var label = new TextBlock
+            {
+                Text = app.Name,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 160,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var item = new NavigationViewItem
+            {
+                Tag = app.Id.ToString(),
+                Content = label
+            };
+            ToolTipService.SetToolTip(item, app.Name);
+            AutomationProperties.SetName(item, app.Name);
+            AutomationProperties.SetAutomationId(item, $"NavCompanion_{app.Id:N}");
+            return item;
+        }
+
+        private void UpdateExistingProfiles(bool reorder)
+        {
+            var menu = new MenuFlyout();
+            Guid? id = _boardHost.App?.Id;
+            if (!reorder && _lifecycle.Settings.ShowCompanionApps)
+            {
+                foreach (var profile in _lifecycle.Profiles.Where(p => !p.Includes(id)).OrderBy(p => p.Name))
+                {
+                    var item = new MenuFlyoutItem { Text = profile.Name };
+                    item.Click += (_, _) =>
+                    {
+                        if (id != null && (string.IsNullOrWhiteSpace(profile.WindowsNetworkIdentity)
+                            || _lifecycle.GetPasswordStatus(profile.Id) != ProfileCredentialReadKind.Found))
+                        {
+                            _editSession.Begin(profile, id);
+                            NavigateToEditProfile();
+                        }
+                        else ChangeMembership(profile, true);
+                    };
+                    menu.Items.Add(item);
+                }
+            }
+            ExistingButton.Flyout = menu;
+            ExistingButton.Visibility = menu.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void RemoveMembership(Profile profile)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = AppChrome.Format("Dialog_RemoveFromTitle", ProfilesPageTitle.Text),
+                Content = AppChrome.Format("Dialog_RemoveFromBody", profile.Name),
+                PrimaryButtonText = AppChrome.Get("Dialog_Remove"),
+                CloseButtonText = AppChrome.Get("Dialog_Cancel"),
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await ShowModalDialogAsync(dialog) == ContentDialogResult.Primary) ChangeMembership(profile, false);
+        }
+
+        private void ChangeMembership(Profile profile, bool included)
+        {
+            profile.SetMembership(_boardHost.App?.Id, included);
+            if (!SaveProfilesOrReport()) profile.SetMembership(_boardHost.App?.Id, !included);
+            _boardHost.RefreshCards();
+            SyncEditChrome();
         }
 
         private void RequestEmptyBoardFocus()
@@ -815,7 +954,7 @@ namespace PowerBILauncher
 
         private void AddProfileFromBoard()
         {
-            _editSession.BeginDraft();
+            _editSession.BeginDraft(appId: _boardHost.App?.Id);
             NavigateToEditProfile();
         }
 
@@ -838,7 +977,7 @@ namespace PowerBILauncher
 
         private ProfileLaunchResult LaunchFromBoard(Profile profile)
         {
-            ProfileLaunchResult result = _lifecycle.TryLaunch(profile);
+            ProfileLaunchResult result = _lifecycle.TryLaunch(profile, _boardHost.App?.Id);
             if (result.Succeeded)
             {
                 return result;
@@ -944,9 +1083,9 @@ namespace PowerBILauncher
             }
         }
 
-        private async void LaunchProfile(Profile profile, bool showStatusMessage, bool ensureWindowVisibleOnError = false)
+        private async void LaunchProfile(Profile profile, bool showStatusMessage, bool ensureWindowVisibleOnError = false, Guid? appId = null)
         {
-            ProfileLaunchResult result = _lifecycle.TryLaunch(profile);
+            ProfileLaunchResult result = _lifecycle.TryLaunch(profile, appId);
             if (result.Succeeded)
             {
                 if (showStatusMessage)
@@ -1231,9 +1370,9 @@ namespace PowerBILauncher
                 TrayMenuComposition.Compose(
                     _lifecycle.Profiles.OrderBy(p => p.Order),
                     _lifecycle.Settings.HasCompletedSetup,
-                    isWindowVisible: _appWindow.IsVisible));
+                    isWindowVisible: _appWindow.IsVisible, settings: _lifecycle.Settings));
 
-        private void LaunchProfileFromTray(Guid profileId)
+        private void LaunchProfileFromTray(Guid profileId, Guid? appId)
         {
             Profile? profile = _lifecycle.Profiles.FirstOrDefault(p => p.Id == profileId);
             if (profile is null)
@@ -1241,7 +1380,7 @@ namespace PowerBILauncher
                 return;
             }
 
-            LaunchProfile(profile, showStatusMessage: false, ensureWindowVisibleOnError: true);
+            LaunchProfile(profile, showStatusMessage: false, ensureWindowVisibleOnError: true, appId: appId);
         }
 
         private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)

@@ -35,7 +35,7 @@ namespace PowerBILauncher
 
         private readonly Window _window;
         private readonly Func<IReadOnlyList<TrayMenuEntry>> _getMenuEntries;
-        private readonly Action<Guid> _onLaunchProfile;
+        private readonly Action<Guid, Guid?> _onLaunchProfile;
         private readonly Action _onLeftClick;
         private readonly Action _onShowHideWindow;
         private readonly Action _onExit;
@@ -53,7 +53,7 @@ namespace PowerBILauncher
             string tip,
             string? iconPath,
             Func<IReadOnlyList<TrayMenuEntry>> getMenuEntries,
-            Action<Guid> onLaunchProfile,
+            Action<Guid, Guid?> onLaunchProfile,
             Action onLeftClick,
             Action onShowHideWindow,
             Action onExit)
@@ -173,6 +173,19 @@ namespace PowerBILauncher
                     continue;
                 }
 
+                if (entry.Children.Count > 0)
+                {
+                    IntPtr submenu = CreatePopupMenu();
+                    foreach (var target in entry.Children)
+                    {
+                        ushort id = nextLaunchId++;
+                        _commandMap[id] = target;
+                        AppendMenu(submenu, MfString, id, target.Label.Replace("&", "&&"));
+                    }
+                    AppendMenu(menu, 0x0010, (nuint)submenu, entry.Label.Replace("&", "&&"));
+                    continue;
+                }
+
                 ushort commandId = entry.Kind switch
                 {
                     TrayMenuEntryKind.LaunchProfile => nextLaunchId++,
@@ -182,7 +195,7 @@ namespace PowerBILauncher
                 };
 
                 _commandMap[commandId] = entry;
-                AppendMenu(menu, MfString, commandId, entry.Label);
+                AppendMenu(menu, MfString, commandId, entry.Label.Replace("&", "&&"));
             }
 
             TrayMenuTheme.ApplyBeforePopup(_nativeWindow.Handle, menu);
@@ -200,7 +213,7 @@ namespace PowerBILauncher
                 case TrayMenuEntryKind.LaunchProfile:
                     if (entry.ProfileId is Guid profileId)
                     {
-                        _onLaunchProfile(profileId);
+                        _onLaunchProfile(profileId, entry.AppId);
                     }
 
                     break;
@@ -374,7 +387,7 @@ namespace PowerBILauncher
         private static extern IntPtr CreatePopupMenu();
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, uint uIDNewItem, string lpNewItem);
+        private static extern bool AppendMenu(IntPtr hMenu, uint uFlags, nuint uIDNewItem, string lpNewItem);
 
         [DllImport("user32.dll")]
         private static extern bool DestroyMenu(IntPtr hMenu);

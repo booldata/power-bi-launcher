@@ -8,12 +8,16 @@ A Windows desktop utility that allows Power BI Desktop users to maintain multipl
 - Launch Power BI Desktop with fully isolated AppData, LocalAppData, and TEMP paths per profile
 - Persist profile configuration including custom icons and launch order
 - Provide a clean tray-accessible UI for quick profile switching
+- Let a Profile also launch companion apps with its Windows network identity, off unless **Show companion apps** is on
 
 ## Non-Goals (Out of Scope)
 - Managing Power BI service (cloud) accounts or workspaces
 - Treating Windows network identity as Power BI service, Entra ID, MFA, or SSO sign-in
 - Modifying Power BI Desktop installer or binaries
 - Automating report publishing or refresh
+- A general app launcher. Companion apps stay off unless **Show companion apps** is on
+- Isolating companion apps the way Power BI Desktop is isolated
+- A separate Windows network identity per app
 
 ## Target Users / Personas
 - Power BI developers or consultants working across multiple client tenants
@@ -35,4 +39,4 @@ Profile, Version, Default Version, Scan, Isolated Environment, Windows network i
 - [Windows App SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/)
 - [Distribute an unpackaged WinUI 3 app](https://learn.microsoft.com/windows/apps/package-and-deploy/unpackage-winui-app)
 - UI stack and packaging decision: [`Documentation/decisions/ui-and-packaging.md`](decisions/ui-and-packaging.md)
-- Shell, board, and tray locks: [`Documentation/decisions/shell-and-navigation.md`](decisions/shell-and-navigation.md), [`profile-board.md`](decisions/profile-board.md), [`tray.md`](decisions/tray.md)
+- Shell, board, tray, and companion apps: [`Documentation/decisions/shell-and-navigation.md`](decisions/shell-and-navigation.md), [`profile-board.md`](decisions/profile-board.md), [`tray.md`](decisions/tray.md), [`companion-apps.md`](decisions/companion-apps.md)

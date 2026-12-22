@@ -18,6 +18,7 @@ public sealed class ProfileBoardShell
     /// <summary>
     /// Persists Launch Order; false when the write failed (the shell has already told the user).
     /// </summary>
+    public required Action<Profile> RemoveMembership { get; init; }
     public required Func<bool> SaveProfiles { get; init; }
 
     public required Action<Profile> OpenEditProfile { get; init; }
@@ -78,6 +79,9 @@ public sealed class ProfileBoardHost
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
     }
 
+    public CompanionApp? App { get; set; }
+    private List<Profile> VisibleProfiles => _lifecycle.Profiles.Where(p => p.Includes(App?.Id)).OrderBy(p => p.Order).ToList();
+
     public bool HasPage => _page is not null;
 
     public bool BoardEditMode => _boardEditMode;
@@ -86,7 +90,7 @@ public sealed class ProfileBoardHost
     /// Whether header Reorder / overflow Reorder should be offered (Profile count ≥ 2).
     /// </summary>
     public bool IsReorderOffered =>
-        ProfileCardInteraction.IsReorderOffered(_lifecycle.Profiles.Count);
+        ProfileCardInteraction.IsReorderOffered(VisibleProfiles.Count);
 
     /// <summary>
     /// True while a card overflow, context, or grip flyout is open.
@@ -155,6 +159,7 @@ public sealed class ProfileBoardHost
         _refreshingProfileCards = true;
         try
         {
+            _page.SetApp(App);
             Grid board = _page.Board;
             ScrollViewer scroller = _page.BoardScroller;
 
@@ -163,14 +168,14 @@ public sealed class ProfileBoardHost
             board.Children.Clear();
             _profileCardButtons.Clear();
 
-            bool empty = ProfileCardInteraction.ShowEmptyState(_lifecycle.Profiles.Count);
+            bool empty = ProfileCardInteraction.ShowEmptyState(VisibleProfiles.Count);
             _page.EmptyBoard.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
             ProfileBoardLaunchOrder.SetGapOverlayVisible(_boardEditMode && !empty);
 
             IReadOnlyList<PbiVersion> versions = _lifecycle.Settings.Versions;
             Guid? defaultVersionId = _lifecycle.Settings.DefaultVersionId;
             ProfileCardOverflowCommands overflow = CreateOverflowCommands();
-            foreach (Profile profile in _lifecycle.Profiles.OrderBy(p => p.Order))
+            foreach (Profile profile in VisibleProfiles)
             {
                 Button card = ProfileCardFactory.Create(
                     profile,
@@ -188,10 +193,7 @@ public sealed class ProfileBoardHost
                 board.Children.Add(card);
             }
 
-            ProfileBoardLayout.Apply(
-                board,
-                _profileCardButtons,
-                WindowLayoutConstraints.BoardContentWidth(scroller.ActualWidth));
+            ApplyBoardLayout(board, scroller.ActualWidth);
         }
         finally
         {
@@ -222,7 +224,7 @@ public sealed class ProfileBoardHost
             SyncCardActions();
         }
 
-        bool empty = ProfileCardInteraction.ShowEmptyState(_lifecycle.Profiles.Count);
+        bool empty = ProfileCardInteraction.ShowEmptyState(VisibleProfiles.Count);
         ProfileBoardLaunchOrder.SetGapOverlayVisible(_boardEditMode && !empty);
     }
 
@@ -232,9 +234,11 @@ public sealed class ProfileBoardHost
             OpenEditProfile = _shell.OpenEditProfile,
             EnterReorderMode = EnterReorderFromOverflow,
             IsReorderOffered = () =>
-                ProfileCardInteraction.IsReorderOffered(_lifecycle.Profiles.Count),
+                ProfileCardInteraction.IsReorderOffered(VisibleProfiles.Count),
             IsDialogOrFlyoutOpen = () => _shell.IsDialogOpen() || IsAnyFlyoutOpen,
             FlyoutOpenChanged = _shell.SyncShortcutAvailability,
+            App = App,
+            RemoveMembership = _shell.RemoveMembership,
             DeleteProfile = _shell.DeleteProfile
         };
 
@@ -291,15 +295,41 @@ public sealed class ProfileBoardHost
         if (ProfileBoardLaunchOrder.IsDragSessionActive)
         {
             // Width-only: avoid Grid definition Clear while DnD owns a card.
-            _page.Board.Width = WindowLayoutConstraints.BoardContentWidth(width);
+            ApplyBoardWidth(_page.Board, width);
             _pendingSizeLayoutWidth = width;
             return;
         }
 
+        ApplyBoardLayout(_page.Board, width);
+    }
+
+    private void ApplyBoardLayout(Grid board, double scrollerWidth)
+    {
         ProfileBoardLayout.Apply(
-            _page.Board,
+            board,
             _profileCardButtons,
-            WindowLayoutConstraints.BoardContentWidth(width));
+            WindowLayoutConstraints.BoardLayoutWidth(scrollerWidth));
+        SyncBoardStageWidth(scrollerWidth);
+    }
+
+    private void ApplyBoardWidth(Grid board, double scrollerWidth)
+    {
+        board.Width = ProfileBoardLayout.GridWidth(
+            _profileCardButtons.Count,
+            WindowLayoutConstraints.BoardLayoutWidth(scrollerWidth));
+        SyncBoardStageWidth(scrollerWidth);
+    }
+
+    private void SyncBoardStageWidth(double scrollerWidth)
+    {
+        if (_page is null)
+        {
+            return;
+        }
+
+        _page.BoardStage.Width = ProfileBoardLayout.StageWidth(
+            _profileCardButtons.Count,
+            WindowLayoutConstraints.BoardLayoutWidth(scrollerWidth));
     }
 
     private void BoardScroller_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -397,7 +427,7 @@ public sealed class ProfileBoardHost
     private void ApplyLaunchOrderMoveToIndex(Guid draggedId, int toIndex)
     {
         Dictionary<Guid, int> previousOrder = CaptureLaunchOrder();
-        if (!LaunchOrder.TryApplyMoveToIndex(_lifecycle.Profiles, draggedId, toIndex))
+        if (!MoveVisible(draggedId, toIndex))
         {
             ProfileBoardLaunchOrder.NotifyApplyFinished();
             return;
@@ -407,6 +437,9 @@ public sealed class ProfileBoardHost
         RelayoutCardsInPlace();
         ProfileBoardLaunchOrder.NotifyApplyFinished();
     }
+
+    private bool MoveVisible(Guid id, int index) =>
+        LaunchOrder.TryMoveVisible(VisibleProfiles, id, index);
 
     private Dictionary<Guid, int> CaptureLaunchOrder() =>
         _lifecycle.Profiles.ToDictionary(profile => profile.Id, profile => profile.Order);
@@ -448,7 +481,7 @@ public sealed class ProfileBoardHost
         }
 
         _profileCardButtons.Clear();
-        foreach (Profile profile in _lifecycle.Profiles.OrderBy(p => p.Order))
+        foreach (Profile profile in VisibleProfiles)
         {
             if (byId.TryGetValue(profile.Id, out Button? card))
             {
@@ -456,17 +489,14 @@ public sealed class ProfileBoardHost
             }
         }
 
-        ProfileBoardLayout.Apply(
-            _page.Board,
-            _profileCardButtons,
-            WindowLayoutConstraints.BoardContentWidth(_page.BoardScroller.ActualWidth));
+        ApplyBoardLayout(_page.Board, _page.BoardScroller.ActualWidth);
 
     }
 
     private void ApplyLaunchOrderNudge(Guid profileId, int delta)
     {
         Dictionary<Guid, int> previousOrder = CaptureLaunchOrder();
-        if (!LaunchOrder.TryApplyNudgeById(_lifecycle.Profiles, profileId, delta))
+        if (!MoveVisible(profileId, VisibleProfiles.FindIndex(p => p.Id == profileId) + delta))
         {
             return;
         }

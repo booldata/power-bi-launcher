@@ -10,6 +10,18 @@ namespace PowerBILauncher
     {
         public Guid Id { get; set; } = Guid.NewGuid();
 
+        public bool OnPowerBi { get; set; } = true;
+        public List<Guid> CompanionAppIds { get; set; } = new();
+
+        public bool Includes(Guid? appId) => appId is Guid id ? CompanionAppIds.Contains(id) : OnPowerBi;
+
+        public void SetMembership(Guid? appId, bool included)
+        {
+            if (appId is not Guid id) OnPowerBi = included;
+            else if (!included) CompanionAppIds.RemoveAll(value => value == id);
+            else if (!CompanionAppIds.Contains(id)) CompanionAppIds.Add(id);
+        }
+
         public int Order { get; set; }
         public string Name { get; set; } = "";
         public string IconPath { get; set; } = "";

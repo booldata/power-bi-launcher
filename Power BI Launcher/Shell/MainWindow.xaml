@@ -38,6 +38,7 @@
                 <NavigationView
                     x:Name="ShellNav"
                     PaneDisplayMode="Top"
+                    OverflowLabelMode="MoreLabel"
                     IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False"
                     SelectionChanged="ShellNav_SelectionChanged">
@@ -81,25 +82,28 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <InfoBar
-                    x:Name="UpdateAvailableInfoBar"
-                    x:Uid="UpdateAvailable"
-                    Grid.Row="0"
-                    Margin="0,0,32,12"
-                    IsOpen="False"
-                    IsClosable="True"
-                    Severity="Informational"
-                    Title="A newer launcher is available"
-                    AutomationProperties.LiveSetting="Polite"
-                    AutomationProperties.AutomationId="UpdateAvailableInfoBar">
-                    <InfoBar.ActionButton>
-                        <HyperlinkButton
-                            x:Name="ViewReleaseButton"
-                            x:Uid="ViewRelease"
-                            Content="View release"
-                            AutomationProperties.AutomationId="ViewReleaseButton"/>
-                    </InfoBar.ActionButton>
-                </InfoBar>
+                <Grid Grid.Row="0" Padding="{StaticResource PageRightGutter}">
+                    <InfoBar
+                        x:Name="UpdateAvailableInfoBar"
+                        x:Uid="UpdateAvailable"
+                        MaxWidth="{StaticResource BoardMaxContentWidth}"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,12"
+                        IsOpen="False"
+                        IsClosable="True"
+                        Severity="Informational"
+                        Title="A newer launcher is available"
+                        AutomationProperties.LiveSetting="Polite"
+                        AutomationProperties.AutomationId="UpdateAvailableInfoBar">
+                        <InfoBar.ActionButton>
+                            <HyperlinkButton
+                                x:Name="ViewReleaseButton"
+                                x:Uid="ViewRelease"
+                                Content="View release"
+                                AutomationProperties.AutomationId="ViewReleaseButton"/>
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                </Grid>
 
                 <!-- Power BI Profiles: chrome outside Frame; board ↔ Edit Profile inside -->
                 <Grid x:Name="ProfilesPanel" Grid.Row="1">
@@ -107,69 +111,85 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Grid Margin="0,0,32,24">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            x:Name="ProfilesPageTitle"
-                            x:Uid="ProfilesPageTitle"
-                            Text="Power BI"
-                            Style="{StaticResource TitleTextBlockStyle}"
-                            VerticalAlignment="Top"/>
-                        <StackPanel
-                            Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            VerticalAlignment="Top"
-                            Margin="12,0,0,0">
-                            <Button
-                                x:Name="AddProfileButton"
-                                x:Uid="AddProfileButton"
-                                Click="AddProfileButton_Click"
-                                AutomationProperties.AutomationId="AddProfileButton">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE710;" FontSize="16"/>
-                                    <TextBlock x:Uid="AddProfile" Text="Add profile"/>
-                                </StackPanel>
-                            </Button>
-                            <Border
-                                x:Name="ReorderModeBanner"
-                                x:Uid="ReorderModeBanner"
-                                Height="32"
-                                Padding="8,0,4,0"
-                                CornerRadius="{ThemeResource ControlCornerRadius}"
-                                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                                BorderThickness="1"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                VerticalAlignment="Center"
-                                Visibility="Collapsed"
-                                AutomationProperties.AutomationId="ReorderModeBanner"
-                                AutomationProperties.LiveSetting="Assertive"
-                                AutomationProperties.Name="Reorder mode">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock
-                                        x:Name="ReorderModeLabel"
-                                        x:Uid="ReorderModeLabel"
-                                        Text="Reorder mode"
-                                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                                        VerticalAlignment="Center"
-                                        Margin="4,0,0,0"/>
+                    <Grid x:Name="BoardHeaderHost" Padding="0,0,0,24" SizeChanged="BoardHeaderHost_SizeChanged">
+                        <Grid Padding="{StaticResource PageRightGutter}">
+                            <Grid
+                                x:Name="ProfilesHeaderContent"
+                                MaxWidth="{StaticResource BoardMaxContentWidth}"
+                                HorizontalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Name="ProfilesPageTitle"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    x:Uid="ProfilesPageTitle"
+                                    Text="Power BI"
+                                    Style="{StaticResource TitleTextBlockStyle}"
+                                    VerticalAlignment="Center"/>
+                                <StackPanel
+                                    x:Name="ProfilesHeaderActions"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center"
+                                    Margin="12,0,0,0">
                                     <Button
-                                        x:Name="BoardDoneButton"
-                                        MinHeight="24"
-                                        Padding="8,0"
+                                        x:Name="ExistingButton"
+                                        x:Uid="AddExistingProfileButton"
+                                        Content="Add existing profile"
+                                        Visibility="Collapsed"
+                                        AutomationProperties.AutomationId="AddExistingProfileButton"/>
+                                    <Button
+                                        x:Name="AddProfileButton"
+                                        x:Uid="AddProfileButton"
+                                        Click="AddProfileButton_Click"
+                                        AutomationProperties.AutomationId="AddProfileButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE710;" FontSize="16"/>
+                                            <TextBlock x:Uid="AddProfile" Text="Add profile"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Border
+                                        x:Name="ReorderModeBanner"
+                                        x:Uid="ReorderModeBanner"
+                                        Height="32"
+                                        Padding="8,0,4,0"
+                                        CornerRadius="{ThemeResource ControlCornerRadius}"
+                                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                         VerticalAlignment="Center"
+                                        Visibility="Collapsed"
+                                        AutomationProperties.AutomationId="ReorderModeBanner"
+                                        AutomationProperties.LiveSetting="Assertive"
+                                        AutomationProperties.Name="Reorder mode">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock
+                                                x:Name="ReorderModeLabel"
+                                                x:Uid="ReorderModeLabel"
+                                                Text="Reorder mode"
+                                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                VerticalAlignment="Center"
+                                                Margin="4,0,0,0"/>
+                                            <Button
+                                                x:Name="BoardDoneButton"
+                                                MinHeight="24"
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                Click="BoardEditToggleButton_Click"
+                                                AutomationProperties.AutomationId="BoardDoneButton"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Button
+                                        x:Name="BoardEditToggleButton"
                                         Click="BoardEditToggleButton_Click"
-                                        AutomationProperties.AutomationId="BoardDoneButton"/>
+                                        AutomationProperties.AutomationId="BoardEditToggleButton"/>
                                 </StackPanel>
-                            </Border>
-                            <Button
-                                x:Name="BoardEditToggleButton"
-                                Click="BoardEditToggleButton_Click"
-                                AutomationProperties.AutomationId="BoardEditToggleButton"/>
-                        </StackPanel>
+                            </Grid>
+                        </Grid>
                     </Grid>
 
                     <Frame
@@ -185,12 +205,17 @@
                 <!-- Settings / onboarding -->
                 <local:SettingsPanel x:Name="SettingsPanel" Grid.Row="1" Visibility="Collapsed"/>
 
-                <TextBlock
-                    x:Name="MessageTextBlock"
-                    Grid.Row="2"
-                    Margin="0,12,32,0"
-                    Opacity="0.85"
-                    AutomationProperties.LiveSetting="Polite"/>
+                <Grid Grid.Row="2" Padding="{StaticResource PageRightGutter}">
+                    <TextBlock
+                        x:Name="MessageTextBlock"
+                        MaxWidth="{StaticResource BoardMaxContentWidth}"
+                        HorizontalAlignment="Center"
+                        TextAlignment="Center"
+                        TextWrapping="WrapWholeWords"
+                        Margin="0,12,0,0"
+                        Opacity="0.85"
+                        AutomationProperties.LiveSetting="Polite"/>
+                </Grid>
             </Grid>
         </Border>
     </Grid>

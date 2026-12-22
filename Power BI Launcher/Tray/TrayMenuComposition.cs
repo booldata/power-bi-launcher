@@ -16,6 +16,8 @@ namespace PowerBILauncher
     public sealed class TrayMenuEntry
     {
         public required TrayMenuEntryKind Kind { get; init; }
+        public Guid? AppId { get; init; }
+        public List<TrayMenuEntry> Children { get; init; } = new();
         public Guid? ProfileId { get; init; }
         public string Label { get; init; } = "";
     }
@@ -29,7 +31,7 @@ namespace PowerBILauncher
         public static IReadOnlyList<TrayMenuEntry> Compose(
             IEnumerable<Profile> profilesInLaunchOrder,
             bool hasCompletedSetup,
-            bool isWindowVisible)
+            bool isWindowVisible, Setting? settings = null)
         {
             ArgumentNullException.ThrowIfNull(profilesInLaunchOrder);
 
@@ -46,9 +48,22 @@ namespace PowerBILauncher
                         continue;
                     }
 
+                    var targets = new List<TrayMenuEntry>();
+                    void AddTarget(Guid? id, string name) => targets.Add(new TrayMenuEntry
+                    {
+                        Kind = TrayMenuEntryKind.LaunchProfile, ProfileId = profile.Id, AppId = id, Label = name
+                    });
+                    if (profile.OnPowerBi) AddTarget(null, "Power BI");
+                    if (settings != null && (settings.ShowCompanionApps || !profile.OnPowerBi))
+                        foreach (var app in settings.CompanionApps.Where(a => profile.Includes(a.Id)))
+                            AddTarget(app.Id, app.Name);
+                    if (targets.Count == 0) continue;
+
                     entries.Add(new TrayMenuEntry
                     {
                         Kind = TrayMenuEntryKind.LaunchProfile,
+                        AppId = targets[0].AppId,
+                        Children = targets.Count > 1 ? targets : new(),
                         ProfileId = profile.Id,
                         Label = profile.Name
                     });

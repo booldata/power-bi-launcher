@@ -6,6 +6,7 @@ namespace PowerBILauncher
 {
     public enum SettingsIssueKind
     {
+        ProfileWithoutApp,
         FolderEmpty,
         FolderMissing,
         FolderRelative,

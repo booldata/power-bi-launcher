@@ -30,6 +30,8 @@ public sealed class ProfileCardOverflowCommands
 
     public required Action FlyoutOpenChanged { get; init; }
 
+    public CompanionApp? App { get; init; }
+    public required Action<Profile> RemoveMembership { get; init; }
     public required Func<Profile, Task> DeleteProfile { get; init; }
 }
 
@@ -109,6 +111,15 @@ public static class ProfileCardFactory
         };
 
         FrameworkElement captionRow = CreateCaptionRow(cardModel, caption, iconKind, contrastBrush);
+
+        if (overflow.App != null)
+        {
+            // No version on a companion card: the row only appears to say Launching…
+            cardModel.LaunchOnlyRow = captionRow;
+            cardModel.CaptionBlock!.Text = "";
+            foreach (var child in cardModel.ProductIconHost!.Children.ToList())
+                if (child is not ProgressRing) cardModel.ProductIconHost.Children.Remove(child);
+        }
 
         // Column 0 reserved for Launch Order grab handle (board attaches reorder chrome).
         var top = new Grid();
@@ -491,6 +502,15 @@ public static class ProfileCardFactory
                 deleteItem
             }
         };
+        if (model.Profile.CompanionAppIds.Count + (model.Profile.OnPowerBi ? 1 : 0) > 1)
+        {
+            var remove = new MenuFlyoutItem
+            {
+                Text = AppChrome.Format("Board_RemoveFrom", overflow.App?.Name ?? AppChrome.Get("Board_PowerBi"))
+            };
+            remove.Click += (_, _) => overflow.RemoveMembership(model.Profile);
+            flyout.Items.Insert(2, remove);
+        }
 
         flyout.Opened += (_, _) =>
         {
@@ -626,6 +646,11 @@ public static class ProfileCardFactory
     private static void ApplyLaunchingChrome(Button card, ProfileCardModel model)
     {
         bool launching = model.IsLaunching;
+        if (model.LaunchOnlyRow is not null)
+        {
+            model.LaunchOnlyRow.Visibility = launching ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         if (model.LaunchProgress is not null)
         {
             model.LaunchProgress.IsActive = launching;

@@ -9,6 +9,7 @@ namespace PowerBILauncher
 
     public enum ProfileLaunchErrorKind
     {
+        CompanionUnavailable,
         MissingFile,
         NotPowerBiDesktop,
         NoDefaultVersion,

@@ -10,12 +10,13 @@ namespace PowerBILauncher
         /// </summary>
         public const int PathDisplayMaxLength = 120;
 
-        public VersionRegistryRow(PbiVersion version, bool isDefault, bool isRenaming, int versionCount)
+        public VersionRegistryRow(PbiVersion version, bool isDefault, bool isRenaming, int versionCount, bool defaultMissing = false)
         {
             ArgumentNullException.ThrowIfNull(version);
             Version = version;
             IsDefault = isDefault;
             IsRenaming = isRenaming;
+            NeedsDefault = defaultMissing && !isDefault;
             CanRemove = !isDefault || versionCount <= 1;
             PathDisplay = FormatPathDisplay(version.Path);
         }
@@ -31,6 +32,9 @@ namespace PowerBILauncher
         public bool IsDefault { get; }
         public bool CanSetDefault => !IsDefault;
         public bool CanRemove { get; }
+
+        /// <summary>No Version is the default yet, so the row offers the choice without opening More.</summary>
+        public bool NeedsDefault { get; }
         public bool IsRenaming { get; }
         public string AutomationName =>
             IsDefault ? $"{DisplayName}, Default Version" : DisplayName;
@@ -44,6 +48,10 @@ namespace PowerBILauncher
         public Visibility EditVisibility => IsRenaming ? Visibility.Visible : Visibility.Collapsed;
         public Visibility DefaultMarkerVisibility =>
             IsDefault && !IsRenaming ? Visibility.Visible : Visibility.Collapsed;
+        public string SetDefaultAutomationId => $"VersionSetDefault_{Id:N}";
+        public string SetDefaultAutomationName => $"Set {DisplayName} as default";
+        public Visibility ChooseDefaultVisibility =>
+            NeedsDefault && !IsRenaming ? Visibility.Visible : Visibility.Collapsed;
         public Visibility SetDefaultVisibility =>
             CanSetDefault ? Visibility.Visible : Visibility.Collapsed;
 
